@@ -11,6 +11,7 @@ Liste des outils envisagés pour le repo. Chaque outil reste une page HTML auton
 | Convertisseur unités et devises | `code/03_units_converter.html` | [CONVERTISSEUR.md](CONVERTISSEUR.md) |
 | Cartes Leaflet (gestionnaire de cartes) | `code/04_leaflet_manager.html` | [CARTES.md](CARTES.md) |
 | ProtoBoardDesigner (plan de câblage sur plaque à pastilles) | `code/06_protoboard_designer.html` | [PROTOBOARD.md](PROTOBOARD.md) |
+| Calculatrice (basique, scientifique, finance) | `code/09_calculatrice.html` | [CALCULATRICE.md](CALCULATRICE.md) |
 | Style commun | `code/common.css` | [STYLE.md](STYLE.md) |
 
 ## En cours
@@ -42,4 +43,4 @@ Une page à onglets, avec le testeur de regex intégré :
 
 ## Idées non retenues (pour mémoire)
 
-Minuteur Pomodoro, convertisseur Markdown ↔ HTML, palette de couleurs et contrastes, générateur de mots de passe, explicateur de cron, dates et fuseaux horaires, compresseur d'images, calculatrices (TVA, prêt, pourcentages), suivi d'habitudes.
+Minuteur Pomodoro, convertisseur Markdown ↔ HTML, palette de couleurs et contrastes, générateur de mots de passe, explicateur de cron, dates et fuseaux horaires, compresseur d'images, suivi d'habitudes.

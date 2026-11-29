@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calculatrice</title>
+<meta name="description" content="Calculatrice basique, scientifique et finance : prêt, TVA, remises, intérêts composés, pourcentages.">
+<link rel="stylesheet" href="common.css">
+<link rel="icon" type="image/svg+xml" href="icons/calculatrice.svg">
+<script src="common.js"></script>
+<style>
+/* Propre à la calculatrice. Le reste vient de common.css */
+[hidden]{display:none!important}
+body{padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
+.calc-head{display:block}
+.headrow{display:flex;align-items:center;gap:12px}
+.topbar .chips{margin-top:10px}
+main{max-width:720px;margin:0 auto;padding:14px 12px}
+
+/* Écran */
+.calc{max-width:480px;margin:0 auto}
+@media (min-width:700px){body.is-sci .calc{max-width:720px}}
+.screen{padding:12px 16px 10px}
+.meta{display:flex;align-items:center;gap:8px;min-height:24px;font-size:12px}
+.tag{background:var(--ac-soft);color:var(--ac);border-radius:999px;padding:2px 9px;font-weight:700;letter-spacing:.04em}
+.tag.btnlike{margin-left:auto;background:var(--card2);color:var(--mut);cursor:pointer;font-weight:600;letter-spacing:0;padding:4px 11px}
+.tag.btnlike:active{transform:scale(.94)}
+.expr{min-height:28px;text-align:right;color:var(--mut);font-size:19px;white-space:nowrap;overflow-x:auto;scrollbar-width:none;direction:ltr}
+.expr::-webkit-scrollbar{display:none}
+.out{text-align:right;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums;font-size:clamp(36px,10vw,52px);line-height:1.2;
+  white-space:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.out::-webkit-scrollbar{display:none}
+.out.sm{font-size:clamp(28px,7.4vw,38px)}
+.out.xs{font-size:clamp(20px,5.2vw,26px)}
+.out.err{color:var(--err);font-size:20px;font-weight:650;white-space:normal;line-height:1.3;padding:6px 0}
+
+/* Historique */
+.hist{padding:8px}
+.hh{display:flex;align-items:center;justify-content:space-between;padding:2px 8px 6px;color:var(--mut);font-size:14px}
+.hh button{background:var(--card2);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--fg)}
+.hrow{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:right;padding:9px 8px;border-top:1px solid var(--line);border-radius:8px;align-items:baseline}
+.hrow:first-of-type{border-top:0}
+.hrow:active{background:var(--card2)}
+.hrow .he{color:var(--mut);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;text-align:left}
+.hrow b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.hempty{padding:14px 8px;color:var(--mut);font-size:14px;text-align:center}
+
+/* Touches */
+.pad{display:grid;gap:10px}
+@media (min-width:700px){body.is-sci .pad{grid-template-columns:1.25fr 1fr;align-items:start}}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.scikeys{display:none;grid-template-columns:repeat(5,1fr);gap:8px}
+body.is-sci .scikeys{display:grid}
+.k{min-height:58px;border-radius:var(--r-m);background:var(--card);border:1px solid var(--line);color:var(--fg);font:inherit;font-size:22px;font-weight:600;
+  box-shadow:0 1px 2px #2b1f8a10;cursor:pointer;transition:transform .12s var(--spring),background .15s,box-shadow .15s;user-select:none;-webkit-user-select:none}
+.k:hover{border-color:var(--ac)}
+.k:active{transform:scale(.93)}
+.k.fn{background:var(--card2);border-color:transparent;font-size:16px;min-height:46px;font-weight:600}
+.scikeys .k.fn{font-size:15px;padding:0 2px}
+.k.op{background:var(--ac-soft);color:var(--ac);border-color:transparent;font-size:26px}
+.k.clr{color:var(--err)}
+.k.eq{background:var(--grad);color:var(--on-ac);border-color:transparent;font-size:28px;box-shadow:0 6px 16px color-mix(in srgb,var(--ac) 30%,transparent)}
+.k.on{background:var(--ac);color:var(--on-ac);border-color:transparent}
+.k sup{font-size:.7em}
+
+/* Finance */
+.fin{max-width:640px;margin:0 auto}
+.fin .chips{margin-bottom:12px}
+.fp>*+*{margin-top:12px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.fl{display:block}
+.fl>span{display:block;font-size:13px;color:var(--mut);margin:0 4px 5px;font-weight:600}
+.suf{position:relative}
+.suf input{padding-right:46px}
+.suf i{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mut);pointer-events:none;font-size:14px}
+.durrow{display:grid;grid-template-columns:1fr 92px;gap:8px}
+.results{display:grid;gap:6px}
+.rrow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;width:100%;padding:10px 12px;border-radius:var(--r-m);background:var(--card2);color:var(--fg);text-align:left;font:inherit;cursor:pointer;transition:transform .12s var(--spring)}
+.rrow:active{transform:scale(.98)}
+.rrow span{color:var(--mut);font-size:14px}
+.rrow b{font-variant-numeric:tabular-nums;font-size:16px;text-align:right}
+.rrow.big{background:var(--grad);color:var(--on-ac)}
+.rrow.big span{color:inherit;opacity:.85}
+.rrow.big b{font-size:22px}
+.rrow.sub{background:transparent;border:1px solid var(--line)}
+.fp .hint{margin-top:10px}
+details.amort{border:1px solid var(--line);border-radius:var(--r-m);padding:8px 10px}
+details.amort summary,details.card summary{cursor:pointer;font-weight:650;color:var(--mut);padding:4px 2px}
+details.amort[open] summary,details.card[open] summary{color:var(--fg)}
+.tblwrap{max-height:340px;overflow:auto;border-radius:var(--r-s);margin-top:10px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.tbl th{position:sticky;top:0;background:var(--card);text-align:right;color:var(--mut);font-weight:650;padding:7px 5px;border-bottom:1px solid var(--line);font-size:12px;line-height:1.25}
+.tbl td{text-align:right;padding:6px 5px;border-bottom:1px solid var(--line)}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.pline{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.pline:first-child{border-top:0;padding-top:0}
+.pline input{width:104px}
+.pline span{color:var(--mut);font-size:14px}
+.pr{margin-left:auto;min-width:92px;background:var(--ac-soft);color:var(--ac);border-radius:var(--r-s);padding:7px 12px;font:inherit;font-weight:700;cursor:pointer;font-variant-numeric:tabular-nums}
+.pr:active{transform:scale(.95)}
+.setgrid{display:grid;gap:12px;margin-top:10px}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="topbar-in calc-head">
+  <div class="headrow">
+    <a class="appicon" href="./" data-home aria-label="Accueil WebApps" title="Accueil WebApps"><img src="icons/calculatrice.svg" alt="" width="36" height="36"></a>
+    <h1 class="brand grow">Calculatrice</h1>
+    <button class="iconbtn themebtn" data-theme-toggle></button>
+  </div>
+  <div class="chips" id="modes">
+    <button class="chip" data-mode="basic">Basique</button>
+    <button class="chip" data-mode="sci">Scientifique</button>
+    <button class="chip" data-mode="fin">Finance</button>
+  </div>
+</div></header>
+
+<main>
+<!-- Basique et scientifique -->
+<section class="calc" id="p-calc">
+  <div class="card screen">
+    <div class="meta">
+      <span class="tag" id="mind" hidden>M</span>
+      <span class="tag" id="angle" hidden>DEG</span>
+      <button class="tag btnlike" id="histbtn" type="button">Historique</button>
+    </div>
+    <div class="expr" id="expr"></div>
+    <div class="out" id="out" role="status" aria-live="polite">0</div>
+  </div>
+  <div class="card hist" id="hist" hidden>
+    <div class="hh"><b>Historique</b><button type="button" id="histclr">Effacer</button></div>
+    <div id="histlist"></div>
+  </div>
+  <div class="pad">
+    <div class="scikeys" id="sci"></div>
+    <div class="keys" id="keys"></div>
+  </div>
+</section>
+
+<!-- Finance -->
+<section class="fin" id="p-fin" hidden>
+  <div class="chips" id="ftabs">
+    <button class="chip" data-f="loan">Prêt</button>
+    <button class="chip" data-f="tva">TVA</button>
+    <button class="chip" data-f="disc">Remise</button>
+    <button class="chip" data-f="comp">Intérêts composés</button>
+    <button class="chip" data-f="pct">Pourcentages</button>
+  </div>
+
+  <div class="fp card" data-f="loan">
+    <label class="fl"><span>Je veux calculer</span>
+      <select id="ln-mode"><option value="pay">la mensualité (capital connu)</option><option value="cap">le capital empruntable (mensualité connue)</option></select></label>
+    <div class="fgrid">
+      <label class="fl"><span id="ln-amount-l">Capital emprunté</span><div class="suf"><input type="text" id="ln-amount" inputmode="decimal" autocomplete="off" placeholder="200 000"><i class="cur">€</i></div></label>
+      <label class="fl"><span>Taux annuel</span><div class="suf"><input type="text" id="ln-rate" inputmode="decimal" autocomplete="off" placeholder="3,5"><i>%</i></div></label>
+      <label class="fl"><span>Durée</span><div class="durrow"><input type="text" id="ln-dur" inputmode="decimal" autocomplete="off" placeholder="20"><select id="ln-unit" aria-label="Unité de durée"><option value="y">ans</option><option value="m">mois</option></select></div></label>
+      <label class="fl"><span>Assurance (par an)</span><div class="suf"><input type="text" id="ln-ins" inputmode="decimal" autocomplete="off" placeholder="0,30"><i>%</i></div></label>
+    </div>
+    <div class="results" id="ln-res"></div>
+    <details class="amort" id="ln-amort">
+      <summary>Tableau d'amortissement</summary>
+      <label class="fl" style="margin-top:10px"><span>Affichage</span><select id="ln-view"><option value="m">Par mois</option><option value="y">Par an</option></select></label>
+      <div class="tblwrap" id="ln-tbl"></div>
+    </details>
+    <p class="hint">Assurance calculée sur le capital initial, taux fixe, mensualités constantes. Estimation indicative : pas un TAEG.</p>
+  </div>
+
+  <div class="fp card" data-f="tva" hidden>
+    <div class="chips" id="tva-dir"><button class="chip on" data-dir="ht">HT → TTC</button><button class="chip" data-dir="ttc">TTC → HT</button></div>
+    <label class="fl"><span id="tva-l">Montant HT</span><div class="suf"><input type="text" id="tva-amt" inputmode="decimal" autocomplete="off" placeholder="100"><i class="cur">€</i></div></label>
+    <div class="fl"><span>Taux de TVA</span><div class="chips" id="tva-rates"></div></div>
+    <label class="fl"><span>Autre taux (remplace le taux choisi)</span><div class="suf"><input type="text" id="tva-custom" inputmode="decimal" autocomplete="off" placeholder="ex. 7"><i>%</i></div></label>
+    <div class="results" id="tva-res"></div>
+  </div>
+
+  <div class="fp card" data-f="disc" hidden>
+    <label class="fl"><span>Je veux calculer</span>
+      <select id="ds-mode"><option value="final">le prix après remise</option><option value="orig">le prix initial (avant remise)</option></select></label>
+    <div class="fgrid">
+      <label class="fl"><span id="ds-price-l">Prix initial</span><div class="suf"><input type="text" id="ds-price" inputmode="decimal" autocomplete="off" placeholder="80"><i class="cur">€</i></div></label>
+      <label class="fl"><span>Remise</span><div class="suf"><input type="text" id="ds-d1" inputmode="decimal" autocomplete="off" placeholder="30"><i>%</i></div></label>
+      <label class="fl"><span>Puis 2ᵉ remise (facultatif)</span><div class="suf"><input type="text" id="ds-d2" inputmode="decimal" autocomplete="off" placeholder="10"><i>%</i></div></label>
+    </div>
+    <div class="results" id="ds-res"></div>
+  </div>
+
+  <div class="fp card" data-f="comp" hidden>
+    <div class="fgrid">
+      <label class="fl"><span>Capital de départ</span><div class="suf"><input type="text" id="ci-p0" inputmode="decimal" autocomplete="off" placeholder="1 000"><i class="cur">€</i></div></label>
+      <label class="fl"><span>Versement mensuel</span><div class="suf"><input type="text" id="ci-m" inputmode="decimal" autocomplete="off" placeholder="100"><i class="cur">€</i></div></label>
+      <label class="fl"><span>Taux annuel</span><div class="suf"><input type="text" id="ci-rate" inputmode="decimal" autocomplete="off" placeholder="4"><i>%</i></div></label>
+      <label class="fl"><span>Durée</span><div class="suf"><input type="text" id="ci-years" inputmode="decimal" autocomplete="off" placeholder="10"><i>ans</i></div></label>
+    </div>
+    <label class="fl"><span>Type de taux</span>
+      <select id="ci-kind"><option value="eff">effectif annuel (les intérêts d'un an valent ce taux)</option><option value="nom">nominal, capitalisé chaque mois (taux ÷ 12)</option></select></label>
+    <div class="results" id="ci-res"></div>
+    <details class="amort" id="ci-amort"><summary>Évolution année par année</summary><div class="tblwrap" id="ci-tbl"></div></details>
+    <p class="hint">Versements en fin de mois, sans impôts ni frais.</p>
+  </div>
+
+  <div class="fp card" data-f="pct" hidden>
+    <div class="pline"><input type="text" id="pc1a" inputmode="decimal" autocomplete="off" placeholder="15" aria-label="Pourcentage"><span>% de</span><input type="text" id="pc1b" inputmode="decimal" autocomplete="off" placeholder="240" aria-label="Valeur"><button type="button" class="pr" id="pc1r">—</button></div>
+    <div class="pline"><input type="text" id="pc2a" inputmode="decimal" autocomplete="off" placeholder="36" aria-label="Partie"><span>est quel % de</span><input type="text" id="pc2b" inputmode="decimal" autocomplete="off" placeholder="240" aria-label="Total"><button type="button" class="pr" id="pc2r">—</button></div>
+    <div class="pline"><span>Variation de</span><input type="text" id="pc3a" inputmode="decimal" autocomplete="off" placeholder="80" aria-label="Valeur de départ"><span>à</span><input type="text" id="pc3b" inputmode="decimal" autocomplete="off" placeholder="92" aria-label="Valeur d'arrivée"><button type="button" class="pr" id="pc3r">—</button></div>
+    <div class="pline"><input type="text" id="pc4a" inputmode="decimal" autocomplete="off" placeholder="200" aria-label="Valeur"><span>augmenté de</span><input type="text" id="pc4b" inputmode="decimal" autocomplete="off" placeholder="20" aria-label="Pourcentage"><span>%</span><button type="button" class="pr" id="pc4r">—</button></div>
+    <div class="pline"><input type="text" id="pc5a" inputmode="decimal" autocomplete="off" placeholder="200" aria-label="Valeur"><span>diminué de</span><input type="text" id="pc5b" inputmode="decimal" autocomplete="off" placeholder="20" aria-label="Pourcentage"><span>%</span><button type="button" class="pr" id="pc5r">—</button></div>
+    <p class="hint">Touchez un résultat pour le copier.</p>
+  </div>
+
+  <details class="card" id="fin-set">
+    <summary>Réglages</summary>
+    <div class="setgrid">
+      <label class="fl"><span>Taux de TVA proposés (séparés par des points-virgules)</span><input type="text" id="set-rates" autocomplete="off" placeholder="20; 10; 5,5; 2,1"></label>
+      <label class="fl"><span>Symbole de la devise</span><input type="text" id="set-cur" autocomplete="off" maxlength="4" placeholder="€"></label>
+      <div><button type="button" class="btn" id="set-reset">Rétablir les taux français (20 ; 10 ; 5,5 ; 2,1) et l'euro</button></div>
+    </div>
+  </details>
+</section>
+</main>
+
+<script>
+(function () {
+"use strict";
+
+/* ENGINE:START — calcul pur, sans accès à la page (testable seul) ------------------------------ */
+var SUP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻" };
+var nf = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 10 });
+var nf2 = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+var FN1 = ["sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "ln", "log", "sqrt", "cbrt", "abs", "exp"];
+
+function fmt(x) {
+  if (!isFinite(x)) return "Erreur";
+  if (x === 0) return "0";
+  var a = Math.abs(x);
+  if (a >= 1e15 || a < 1e-9) {
+    var p = x.toExponential(9).split("e");
+    var m = p[0].replace(/\.?0+$/, "").replace(".", ",");
+    var e = String(parseInt(p[1], 10)).replace(/./g, function (c) { return SUP[c]; });
+    return m + "×10" + e;
+  }
+  return nf.format(Number(x.toPrecision(12)));
+}
+function plain(x) { return String(Number(x.toPrecision(12))); }
+function money(x, cur) { if (Object.is(x, -0) || Math.abs(x) < 0.005) x = 0; return nf2.format(x) + " " + (cur || "€"); }
+function pctFmt(x, d) { return nf.format(Number(x.toFixed(d == null ? 2 : d))) + " %"; }
+function parseNum(s) {
+  s = String(s == null ? "" : s).replace(/[\s  ]/g, "").replace(",", ".");
+  if (!/^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s)) return NaN;
+  return Number(s);
+}
+
+function tokenize(src) {
+  var s = String(src).replace(/\s+/g, ""), out = [], i = 0;
+  var numRe = /^(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][+-]?\d+)?/;
+  var map = { "−": "-", "×": "*", "÷": "/", "·": "*" };
+  while (i < s.length) {
+    var c = s[i], rest = s.slice(i), m;
+    if ((m = numRe.exec(rest))) { out.push({ t: "n", v: Number(m[0].replace(",", ".")) }); i += m[0].length; continue; }
+    if ("+-*/^!%()".indexOf(c) >= 0) { out.push({ t: "o", v: c }); i++; continue; }
+    if (map[c]) { out.push({ t: "o", v: map[c] }); i++; continue; }
+    if (c === "π") { out.push({ t: "w", v: "pi" }); i++; continue; }
+    if (c === "√") { out.push({ t: "w", v: "sqrt" }); i++; continue; }
+    if (c === "∛") { out.push({ t: "w", v: "cbrt" }); i++; continue; }
+    if ((m = /^[A-Za-z]+/.exec(rest))) { out.push({ t: "w", v: m[0].toLowerCase() }); i += m[0].length; continue; }
+    throw new Error("Caractère inconnu : " + c);
+  }
+  return out;
+}
+
+function parse(tokens) {
+  var p = 0;
+  function peek() { return tokens[p]; }
+  function isOp(v) { var k = tokens[p]; return !!k && k.t === "o" && k.v === v; }
+  function startsOperand() { var k = tokens[p]; return !!k && (k.t === "n" || k.t === "w" || (k.t === "o" && k.v === "(")); }
+  function expr() {
+    var a = term();
+    while (isOp("+") || isOp("-")) { var op = tokens[p++].v; a = { t: "bin", op: op, a: a, b: term() }; }
+    return a;
+  }
+  function term() {
+    var a = unary();
+    for (;;) {
+      if (isOp("*") || isOp("/")) { var op = tokens[p++].v; a = { t: "bin", op: op, a: a, b: unary() }; }
+      else if (startsOperand()) { a = { t: "bin", op: "*", a: a, b: unary() }; }
+      else break;
+    }
+    return a;
+  }
+  function unary() {
+    if (isOp("-")) { p++; return { t: "neg", a: unary() }; }
+    if (isOp("+")) { p++; return unary(); }
+    return power();
+  }
+  function power() {
+    var a = postfix();
+    if (isOp("^")) { p++; return { t: "bin", op: "^", a: a, b: unary() }; }
+    return a;
+  }
+  function postfix() {
+    var a = primary();
+    for (;;) {
+      if (isOp("!")) { p++; a = { t: "fact", a: a }; }
+      else if (isOp("%")) { p++; a = { t: "pct", a: a }; }
+      else break;
+    }
+    return a;
+  }
+  function closeParen() {
+    if (isOp(")")) p++;
+    else if (peek()) throw new Error("Parenthèse manquante");
+  }
+  function primary() {
+    var k = tokens[p++];
+    if (!k) throw new Error("Expression incomplète");
+    if (k.t === "n") return { t: "num", v: k.v };
+    if (k.t === "o" && k.v === "(") { var e = expr(); closeParen(); return e; }
+    if (k.t === "w") {
+      if (k.v === "pi") return { t: "num", v: Math.PI };
+      if (k.v === "e") return { t: "num", v: Math.E };
+      if (k.v === "ans") return { t: "ans" };
+      if (FN1.indexOf(k.v) >= 0) {
+        var arg;
+        if (isOp("(")) { p++; arg = expr(); closeParen(); }
+        else arg = postfix();
+        return { t: "fn", name: k.v, a: arg };
+      }
+      throw new Error("Fonction inconnue : " + k.v);
+    }
+    throw new Error("Syntaxe incorrecte");
+  }
+  var tree = expr();
+  if (p < tokens.length) throw new Error("Syntaxe incorrecte");
+  return tree;
+}
+
+function fact(n) {
+  if (!Number.isInteger(n) || n < 0) throw new Error("Factorielle : entier positif attendu");
+  if (n > 170) throw new Error("Dépassement de capacité");
+  var r = 1;
+  for (var i = 2; i <= n; i++) r *= i;
+  return r;
+}
+
+function callFn(name, x, ctx) {
+  var d = !!ctx.deg, k = Math.PI / 180, r, t;
+  switch (name) {
+    case "sin": r = Math.sin(d ? x * k : x); break;
+    case "cos": r = Math.cos(d ? x * k : x); break;
+    case "tan": t = d ? x * k : x; if (Math.abs(Math.cos(t)) < 1e-15) throw new Error("Tangente indéfinie"); r = Math.tan(t); break;
+    case "asin": if (Math.abs(x) > 1) throw new Error("asin : valeur entre −1 et 1"); r = Math.asin(x); if (d) r /= k; break;
+    case "acos": if (Math.abs(x) > 1) throw new Error("acos : valeur entre −1 et 1"); r = Math.acos(x); if (d) r /= k; break;
+    case "atan": r = Math.atan(x); if (d) r /= k; break;
+    case "sinh": r = Math.sinh(x); break;
+    case "cosh": r = Math.cosh(x); break;
+    case "tanh": r = Math.tanh(x); break;
+    case "ln": if (x <= 0) throw new Error("ln : valeur strictement positive"); r = Math.log(x); break;
+    case "log": if (x <= 0) throw new Error("log : valeur strictement positive"); r = Math.log10(x); break;
+    case "sqrt": if (x < 0) throw new Error("Racine d'un nombre négatif"); r = Math.sqrt(x); break;
+    case "cbrt": r = Math.cbrt(x); break;
+    case "abs": r = Math.abs(x); break;
+    case "exp": r = Math.exp(x); break;
+    default: throw new Error("Fonction inconnue : " + name);
+  }
+  if ((name === "sin" || name === "cos" || name === "tan") && Math.abs(r) < 1e-15) r = 0;
+  return r;
+}
+
+function ev(n, ctx) {
+  switch (n.t) {
+    case "num": return n.v;
+    case "ans": return ctx.ans || 0;
+    case "pct": return ev(n.a, ctx) / 100;
+    case "neg": return -ev(n.a, ctx);
+    case "fact": return fact(ev(n.a, ctx));
+    case "fn": return callFn(n.name, ev(n.a, ctx), ctx);
+    case "bin": {
+      var a = ev(n.a, ctx);
+      /* 200 + 10 % = 220 ; 200 − 10 % = 180 (le pourcentage porte sur la valeur de gauche) */
+      if ((n.op === "+" || n.op === "-") && n.b.t === "pct") {
+        var q = ev(n.b.a, ctx) / 100;
+        return n.op === "+" ? a * (1 + q) : a * (1 - q);
+      }
+      var b = ev(n.b, ctx);
+      if (n.op === "+") return a + b;
+      if (n.op === "-") return a - b;
+      if (n.op === "*") return a * b;
+      if (n.op === "/") { if (b === 0) throw new Error("Division par zéro"); return a / b; }
+      if (n.op === "^") return Math.pow(a, b);
+    }
+  }
+  throw new Error("Syntaxe incorrecte");
+}
+
+/* Renvoie un nombre, ou null si l'expression est vide. Lève une Error (message en français) sinon. */
+function evaluate(src, ctx) {
+  var toks = tokenize(src || "");
+  if (!toks.length) return null;
+  var v = ev(parse(toks), ctx || {});
+  if (Number.isNaN(v)) throw new Error("Résultat indéfini");
+  if (!Number.isFinite(v)) throw new Error("Dépassement de capacité");
+  return Number(v.toPrecision(15));
+}
+
+/* Finance ------------------------------------------------------------------------------------- */
+function loanCalc(P, rate, n, insPct) {
+  var r = rate / 1200;
+  var pay = r === 0 ? P / n : P * r / (1 - Math.pow(1 + r, -n));
+  var insM = P * (insPct || 0) / 1200, rows = [], bal = P;
+  for (var k = 1; k <= n; k++) {
+    var i = bal * r, c = pay - i;
+    bal = k === n ? 0 : Math.max(0, bal - c);
+    rows.push({ k: k, i: i, c: c, bal: bal });
+  }
+  return { pay: pay, insM: insM, payTot: pay + insM, interest: pay * n - P, ins: insM * n, rows: rows };
+}
+function capitalFromPayment(M, rate, n) {
+  var r = rate / 1200;
+  return r === 0 ? M * n : M * (1 - Math.pow(1 + r, -n)) / r;
+}
+function compoundCalc(P0, m, annualPct, years, nominal) {
+  var a = annualPct / 100, r = nominal ? a / 12 : Math.pow(1 + a, 1 / 12) - 1;
+  var months = Math.round(years * 12), bal = P0, rows = [];
+  for (var k = 1; k <= months; k++) {
+    bal += bal * r + m;
+    if (k % 12 === 0 || k === months) {
+      var put = P0 + m * k;
+      rows.push({ y: Math.ceil(k / 12), put: put, interest: bal - put, bal: bal });
+    }
+  }
+  var contributed = P0 + m * months;
+  return { final: bal, contributed: contributed, interest: bal - contributed, rows: rows };
+}
+function tvaCalc(amount, rate, dir) {
+  var ht, ttc;
+  if (dir === "ttc") { ttc = amount; ht = ttc / (1 + rate / 100); }
+  else { ht = amount; ttc = ht * (1 + rate / 100); }
+  return { ht: ht, tva: ttc - ht, ttc: ttc };
+}
+function discountCalc(price, d1, d2, mode) {
+  var f = (1 - d1 / 100) * (1 - (d2 || 0) / 100);
+  if (mode === "orig") { var o = price / f; return { orig: o, final: price, save: o - price, pct: (1 - f) * 100 }; }
+  var fin = price * f;
+  return { orig: price, final: fin, save: price - fin, pct: (1 - f) * 100 };
+}
+/* ENGINE:END ------------------------------------------------------------------------------------ */
+
+/* Utilitaires page ------------------------------------------------------------------------------ */
+function $(s, r) { return (r || document).querySelector(s); }
+function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+var PFX = "webapps.calc.";
+function load(k, d) { try { var v = localStorage.getItem(PFX + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+function save(k, v) { try { localStorage.setItem(PFX + k, JSON.stringify(v)); } catch (e) {} }
+function toast(msg, err) {
+  var t = document.createElement("div");
+  t.className = "toast" + (err ? " err" : "");
+  t.setAttribute("role", "status");
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(function () { t.remove(); }, 1700);
+}
+function copy(text) {
+  function done() { toast("Copié : " + text); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, fallback);
+  } else fallback();
+  function fallback() {
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); done(); } catch (e) { toast("Copie impossible", true); }
+    ta.remove();
+  }
+}
+
+/* Calculatrice (basique + scientifique) --------------------------------------------------------- */
+var S = {
+  mode: load("mode", "basic"), deg: load("deg", true), mem: load("mem", 0), hist: load("hist", []),
+  expr: "", fresh: false, last: null, shown: "", err: ""
+};
+var ctx = function () { return { deg: S.deg, ans: S.last == null ? 0 : S.last }; };
+
+var BASIC = [
+  { l: "C", a: "clear", c: "clr", t: "Tout effacer" }, { l: "⌫", a: "back", t: "Effacer le dernier caractère" }, { l: "%", a: "post", v: "%", c: "op", t: "Pourcentage" }, { l: "÷", a: "op", v: "÷", c: "op", t: "Diviser" },
+  { l: "7", a: "num", v: "7" }, { l: "8", a: "num", v: "8" }, { l: "9", a: "num", v: "9" }, { l: "×", a: "op", v: "×", c: "op", t: "Multiplier" },
+  { l: "4", a: "num", v: "4" }, { l: "5", a: "num", v: "5" }, { l: "6", a: "num", v: "6" }, { l: "−", a: "op", v: "−", c: "op", t: "Soustraire" },
+  { l: "1", a: "num", v: "1" }, { l: "2", a: "num", v: "2" }, { l: "3", a: "num", v: "3" }, { l: "+", a: "op", v: "+", c: "op", t: "Additionner" },
+  { l: "( )", a: "paren", t: "Parenthèse" }, { l: "0", a: "num", v: "0" }, { l: ",", a: "num", v: ",", t: "Virgule" }, { l: "=", a: "eq", c: "eq", t: "Calculer" }
+];
+var MEM = [
+  { l: "MC", a: "mc", c: "fn", t: "Vider la mémoire" }, { l: "MR", a: "mr", c: "fn", t: "Rappeler la mémoire" },
+  { l: "M+", a: "mplus", c: "fn", t: "Ajouter à la mémoire" }, { l: "M−", a: "mminus", c: "fn", t: "Retrancher de la mémoire" }
+];
+var SCI = [
+  { l: "DEG", a: "deg", c: "fn", id: "degkey", t: "Degrés ou radians" }, { l: "π", a: "const", v: "π", c: "fn" }, { l: "e", a: "const", v: "e", c: "fn", t: "Nombre e" }, { l: "Ans", a: "const", v: "Ans", c: "fn", t: "Dernier résultat" }, { l: "n!", a: "post", v: "!", c: "fn", t: "Factorielle" },
+  { l: "sin", a: "fn", v: "sin(", c: "fn" }, { l: "cos", a: "fn", v: "cos(", c: "fn" }, { l: "tan", a: "fn", v: "tan(", c: "fn" }, { l: "ln", a: "fn", v: "ln(", c: "fn", t: "Logarithme népérien" }, { l: "log", a: "fn", v: "log(", c: "fn", t: "Logarithme décimal" },
+  { l: "sin⁻¹", a: "fn", v: "asin(", c: "fn", t: "Arc sinus" }, { l: "cos⁻¹", a: "fn", v: "acos(", c: "fn", t: "Arc cosinus" }, { l: "tan⁻¹", a: "fn", v: "atan(", c: "fn", t: "Arc tangente" }, { l: "eˣ", a: "fn", v: "exp(", c: "fn", t: "Exponentielle" }, { l: "10ˣ", a: "raw", v: "10^(", c: "fn", t: "Dix puissance" },
+  { l: "x²", a: "pow2", c: "fn", t: "Carré" }, { l: "xʸ", a: "op", v: "^", c: "fn", t: "Puissance" }, { l: "√", a: "fn", v: "√(", c: "fn", t: "Racine carrée" }, { l: "∛", a: "fn", v: "∛(", c: "fn", t: "Racine cubique" }, { l: "1/x", a: "raw", v: "1÷(", c: "fn", t: "Inverse" },
+  { l: "(", a: "open", c: "fn", t: "Parenthèse ouvrante" }, { l: ")", a: "close", c: "fn", t: "Parenthèse fermante" }, { l: "|x|", a: "fn", v: "abs(", c: "fn", t: "Valeur absolue" }, { l: "sinh", a: "fn", v: "sinh(", c: "fn" }, { l: "cosh", a: "fn", v: "cosh(", c: "fn" }
+];
+function keyHtml(k) {
+  return '<button type="button" class="k ' + (k.c || "") + '" data-a="' + k.a + '"' + (k.v != null ? ' data-v="' + k.v + '"' : "") +
+    (k.id ? ' id="' + k.id + '"' : "") + ' aria-label="' + (k.t || k.l) + '">' + k.l + "</button>";
+}
+$("#keys").innerHTML = MEM.concat(BASIC).map(keyHtml).join("");
+$("#sci").innerHTML = SCI.map(keyHtml).join("");
+
+function autoClose(e) {
+  var open = (e.match(/\(/g) || []).length - (e.match(/\)/g) || []).length;
+  while (open-- > 0) e += ")";
+  return e;
+}
+var OPERAND_END = /(?:[\d.,)!%πe]|Ans)$/;
+function trailingNumber(e) { var m = /[\d.,]+$/.exec(e); return m ? m[0] : ""; }
+function groupTyped(s) {
+  if (!s) return "0";
+  var m = /^([−-]?)(\d*)([.,]?\d*)$/.exec(s);
+  if (!m) return s;
+  var ip = m[2] ? m[2].replace(/\B(?=(\d{3})+(?!\d))/g, " ") : "0";
+  return m[1] + ip + m[3].replace(".", ",");
+}
+function niceExpr(e) { return e.replace(/\./g, ",").replace(/\^2(?!\d)/g, "²"); }
+function startNew() { if (S.fresh) { S.expr = ""; S.fresh = false; S.shown = ""; } S.err = ""; }
+
+function typeNum(ch) {
+  startNew();
+  var t = trailingNumber(S.expr);
+  if (ch === ",") {
+    if (/[.,]/.test(t)) return;
+    S.expr += t ? "," : (OPERAND_END.test(S.expr) ? "×0," : "0,");
+  } else {
+    if (t === "0") S.expr = S.expr.slice(0, -1);
+    else if (/(?:[)!%πe]|Ans)$/.test(S.expr)) S.expr += "×";
+    S.expr += ch;
+  }
+}
+function typeOp(ch) {
+  S.err = "";
+  if (S.fresh) { S.fresh = false; S.shown = ""; }
+  else if (!S.expr) { if (ch !== "−") { if (S.last == null) return; S.expr = plain(S.last); } }
+  if (S.expr === "−") return;
+  if (!S.expr) { S.expr = "−"; return; }
+  if (/[+−×÷^]$/.test(S.expr)) {
+    if (ch === "−" && /[×÷^]$/.test(S.expr)) S.expr += ch;
+    else S.expr = S.expr.slice(0, -1) + ch;
+  } else if (S.expr.slice(-1) === "(") {
+    if (ch === "−") S.expr += ch;
+  } else S.expr += ch;
+}
+function typePost(ch) {
+  S.err = "";
+  if (S.fresh) { S.fresh = false; S.shown = ""; }
+  if (OPERAND_END.test(S.expr)) S.expr += ch;
+}
+function typeFn(txt) {
+  S.err = "";
+  if (S.fresh) { S.expr = txt + S.expr + ")"; S.fresh = false; S.shown = ""; }
+  else S.expr += txt;
+}
+function typeRaw(txt) { startNew(); S.expr += txt; }
+function typeConst(txt) { startNew(); if (OPERAND_END.test(S.expr)) S.expr += "×"; S.expr += txt; }
+function typeParen() {
+  if (S.fresh) { typeRaw("("); return; }
+  var open = (S.expr.match(/\(/g) || []).length - (S.expr.match(/\)/g) || []).length;
+  S.expr += open > 0 && OPERAND_END.test(S.expr) ? ")" : "(";
+}
+function typeClose() {
+  var open = (S.expr.match(/\(/g) || []).length - (S.expr.match(/\)/g) || []).length;
+  if (!S.fresh && open > 0 && OPERAND_END.test(S.expr)) S.expr += ")";
+}
+function typePow2() {
+  S.err = "";
+  if (S.fresh) { S.fresh = false; S.shown = ""; }
+  if (OPERAND_END.test(S.expr)) S.expr += "^2";
+}
+function backspace() {
+  S.err = "";
+  if (S.fresh) { S.expr = ""; S.fresh = false; S.shown = ""; return; }
+  var e = S.expr.replace(/(?:sinh|cosh|tanh|asin|acos|atan|sin|cos|tan|ln|log|exp|abs|√|∛)\($/, "");
+  if (e === S.expr) e = S.expr.replace(/Ans$/, "");
+  if (e === S.expr) e = S.expr.slice(0, -1);
+  S.expr = e;
+}
+function clearAll() { S.expr = ""; S.fresh = false; S.shown = ""; S.err = ""; }
+
+function currentValue() {
+  if (S.fresh) return S.last;
+  try { return evaluate(autoClose(S.expr.replace(/[+−×÷^]+$/, "")), ctx()); } catch (e) { return null; }
+}
+function equals() {
+  if (!S.expr || S.fresh) return;
+  var src = autoClose(S.expr);
+  try {
+    var r = evaluate(src, ctx());
+    if (r === null) return;
+    S.hist.unshift({ e: src.replace(/\./g, ","), r: plain(r) });
+    S.hist = S.hist.slice(0, 40);
+    save("hist", S.hist);
+    S.shown = src.replace(/\./g, ",") + " =";
+    S.last = r; S.expr = plain(r); S.fresh = true; S.err = "";
+  } catch (e) { S.err = e.message; }
+}
+function memOp(kind) {
+  if (kind === "mc") { S.mem = 0; }
+  else if (kind === "mr") { typeConst(plain(S.mem)); }
+  else {
+    var v = currentValue();
+    if (v == null) { toast("Rien à mémoriser", true); return; }
+    S.mem = Number((S.mem + (kind === "mplus" ? v : -v)).toPrecision(15));
+    toast("Mémoire : " + fmt(S.mem));
+  }
+  save("mem", S.mem);
+}
+
+function render() {
+  var shownExpr = niceExpr(S.fresh ? S.shown : S.expr);
+  $("#expr").textContent = shownExpr;
+  $("#expr").scrollLeft = 1e6;
+  var out = "0", cls = "";
+  if (S.err) { out = S.err; cls = "err"; }
+  else if (S.fresh) out = fmt(S.last);
+  else if (S.expr) {
+    if (/^[−-]?[\d.,]*$/.test(S.expr)) out = groupTyped(S.expr);
+    else {
+      var v = null;
+      try { v = evaluate(autoClose(S.expr.replace(/[+−×÷^]+$/, "")), ctx()); } catch (e) { v = null; }
+      out = v !== null ? fmt(v) : groupTyped(trailingNumber(S.expr));
+    }
+  }
+  var o = $("#out");
+  o.textContent = out;
+  o.className = "out " + cls + (!cls && out.length > 18 ? " xs" : !cls && out.length > 11 ? " sm" : "");
+  $("#mind").hidden = S.mem === 0;
+  $("#mind").title = "Mémoire : " + fmt(S.mem);
+  $("#angle").hidden = S.mode !== "sci";
+  $("#angle").textContent = S.deg ? "DEG" : "RAD";
+  $("#degkey").textContent = S.deg ? "DEG" : "RAD";
+  renderHist();
+}
+function renderHist() {
+  var box = $("#histlist");
+  box.textContent = "";
+  if (!S.hist.length) { var d = document.createElement("div"); d.className = "hempty"; d.textContent = "Aucun calcul pour l'instant."; box.appendChild(d); return; }
+  S.hist.forEach(function (h) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "hrow"; b.dataset.r = h.r;
+    var e = document.createElement("span"); e.className = "he"; e.textContent = niceExpr(h.e);
+    var r = document.createElement("b"); r.textContent = "= " + fmt(Number(h.r));
+    b.appendChild(e); b.appendChild(r); box.appendChild(b);
+  });
+}
+
+function act(a, v) {
+  switch (a) {
+    case "num": typeNum(v); break;
+    case "op": typeOp(v); break;
+    case "post": typePost(v); break;
+    case "fn": typeFn(v); break;
+    case "raw": typeRaw(v); break;
+    case "const": typeConst(v); break;
+    case "paren": typeParen(); break;
+    case "open": typeRaw("("); break;
+    case "close": typeClose(); break;
+    case "pow2": typePow2(); break;
+    case "back": backspace(); break;
+    case "clear": clearAll(); break;
+    case "eq": equals(); break;
+    case "deg": S.deg = !S.deg; save("deg", S.deg); break;
+    case "mc": case "mr": case "mplus": case "mminus": memOp(a); break;
+  }
+  render();
+}
+$("#p-calc").addEventListener("click", function (e) {
+  var b = e.target.closest("button[data-a]");
+  if (b) { act(b.dataset.a, b.dataset.v); return; }
+  var h = e.target.closest(".hrow");
+  if (h) { typeConst(h.dataset.r); S.fresh = false; render(); }
+});
+$("#histbtn").addEventListener("click", function () { var h = $("#hist"); h.hidden = !h.hidden; });
+$("#histclr").addEventListener("click", function () { S.hist = []; save("hist", S.hist); renderHist(); });
+
+document.addEventListener("keydown", function (e) {
+  if (S.mode === "fin" || e.ctrlKey || e.metaKey || e.altKey) return;
+  var tg = e.target && e.target.tagName;
+  if (tg === "INPUT" || tg === "SELECT" || tg === "TEXTAREA" || (e.target && e.target.isContentEditable)) return;
+  var k = e.key, handled = true;
+  if (/^[0-9]$/.test(k)) act("num", k);
+  else if (k === "," || k === ".") act("num", ",");
+  else if (k === "+") act("op", "+");
+  else if (k === "-") act("op", "−");
+  else if (k === "*" || k === "x") act("op", "×");
+  else if (k === "/") act("op", "÷");
+  else if (k === "^") act("op", "^");
+  else if (k === "%") act("post", "%");
+  else if (k === "!") act("post", "!");
+  else if (k === "(") act("open");
+  else if (k === ")") act("close");
+  else if (k === "Enter" || k === "=") act("eq");
+  else if (k === "Backspace") act("back");
+  else if (k === "Escape" || k === "Delete") act("clear");
+  else handled = false;
+  if (handled) e.preventDefault();
+});
+
+/* Modes ------------------------------------------------------------------------------------------ */
+function setMode(m) {
+  S.mode = m; save("mode", m);
+  document.body.classList.toggle("is-sci", m === "sci");
+  $("#p-calc").hidden = m === "fin";
+  $("#p-fin").hidden = m !== "fin";
+  $$("#modes .chip").forEach(function (c) { c.classList.toggle("on", c.dataset.mode === m); c.setAttribute("aria-pressed", c.dataset.mode === m); });
+  render();
+}
+$("#modes").addEventListener("click", function (e) { var c = e.target.closest(".chip"); if (c) setMode(c.dataset.mode); });
+
+/* Finance ---------------------------------------------------------------------------------------- */
+var DEF_FIN = { rates: [20, 10, 5.5, 2.1], cur: "€" };
+var F = load("fin", null);
+if (!F || !Array.isArray(F.rates) || !F.rates.length) F = { rates: DEF_FIN.rates.slice(), cur: DEF_FIN.cur };
+if (typeof F.cur !== "string" || !F.cur) F.cur = DEF_FIN.cur;
+var tva = { dir: "ht", rate: F.rates[0] };
+var num = function (id) { return parseNum($("#" + id).value); };
+var okn = function (x) { return typeof x === "number" && isFinite(x); };
+
+function rows(id, list, hint) {
+  var box = $("#" + id);
+  if (!list) { box.innerHTML = hint ? '<p class="hint">' + hint + "</p>" : ""; return; }
+  box.textContent = "";
+  list.forEach(function (r) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "rrow" + (r.big ? " big" : "") + (r.sub ? " sub" : "");
+    b.dataset.copy = r.copy;
+    var s = document.createElement("span"); s.textContent = r.l;
+    var v = document.createElement("b"); v.textContent = r.v;
+    b.appendChild(s); b.appendChild(v); box.appendChild(b);
+  });
+}
+function table(id, head, body) {
+  var h = "<table class=\"tbl\"><thead><tr>" + head.map(function (x) { return "<th>" + x + "</th>"; }).join("") + "</tr></thead><tbody>";
+  h += body.map(function (r) { return "<tr>" + r.map(function (x) { return "<td>" + x + "</td>"; }).join("") + "</tr>"; }).join("");
+  $("#" + id).innerHTML = h + "</tbody></table>";
+}
+var C = function () { return F.cur || "€"; };
+var m2 = function (x) { return money(x, C()); };
+var n2 = function (x) { return nf2.format(Math.abs(x) < 0.005 ? 0 : x); };
+var raw2 = function (x) { return String(Math.round(x * 100) / 100); };
+function moneyRow(l, x, extra) { var o = { l: l, v: m2(x), copy: raw2(x) }; if (extra) for (var k in extra) o[k] = extra[k]; return o; }
+
+function calcLoan() {
+  var mode = $("#ln-mode").value;
+  $("#ln-amount-l").textContent = mode === "pay" ? "Capital emprunté" : "Mensualité souhaitée (hors assurance)";
+  var a = num("ln-amount"), rate = num("ln-rate"), d = num("ln-dur"), ins = $("#ln-ins").value.trim() === "" ? 0 : num("ln-ins");
+  var n = Math.round($("#ln-unit").value === "y" ? d * 12 : d);
+  if (!okn(rate) && $("#ln-rate").value.trim() === "" && okn(a) && okn(d)) rate = 0;
+  var valid = okn(a) && a > 0 && okn(rate) && rate >= 0 && rate <= 100 && okn(d) && n >= 1 && n <= 1200 && okn(ins) && ins >= 0;
+  if (!valid) {
+    rows("ln-res", null, "Renseignez le montant, le taux (0 si sans intérêt) et la durée (jusqu'à 100 ans).");
+    $("#ln-tbl").textContent = ""; return;
+  }
+  var P = mode === "cap" ? capitalFromPayment(a, rate, n) : a;
+  var L = loanCalc(P, rate, n, ins);
+  var list = [];
+  if (mode === "cap") list.push(moneyRow("Capital empruntable", P, { big: true }));
+  else list.push(moneyRow("Mensualité hors assurance", L.pay, { big: true }));
+  if (mode === "cap") list.push(moneyRow("Mensualité hors assurance", L.pay));
+  if (ins > 0) { list.push(moneyRow("Assurance par mois", L.insM)); list.push(moneyRow("Mensualité totale", L.payTot)); }
+  list.push(moneyRow("Coût des intérêts", L.interest, { sub: true }));
+  if (ins > 0) list.push(moneyRow("Coût de l'assurance", L.ins, { sub: true }));
+  list.push(moneyRow("Coût total du crédit", L.interest + L.ins, { sub: true }));
+  list.push(moneyRow("Total remboursé", L.pay * n + L.ins, { sub: true }));
+  rows("ln-res", list);
+  var view = $("#ln-view").value, body;
+  if (view === "y") {
+    body = [];
+    for (var y = 0; y * 12 < n; y++) {
+      var seg = L.rows.slice(y * 12, y * 12 + 12), ti = 0, tc = 0;
+      seg.forEach(function (r) { ti += r.i; tc += r.c; });
+      body.push([String(y + 1), n2(ti), n2(tc), n2(seg[seg.length - 1].bal)]);
+    }
+    table("ln-tbl", ["Année", "Intérêts", "Capital", "Reste dû"].map(function (h, i) { return i ? h + " (" + C() + ")" : h; }), body);
+  } else {
+    table("ln-tbl", ["Mois", "Intérêts", "Capital", "Reste dû"].map(function (h, i) { return i ? h + " (" + C() + ")" : h; }), L.rows.map(function (r) { return [String(r.k), n2(r.i), n2(r.c), n2(r.bal)]; }));
+  }
+}
+
+function drawTvaChips() {
+  $("#tva-rates").innerHTML = F.rates.map(function (r) {
+    return '<button type="button" class="chip' + (r === tva.rate && $("#tva-custom").value.trim() === "" ? " on" : "") + '" data-rate="' + r + '">' + pctFmt(r, 2) + "</button>";
+  }).join("");
+}
+function calcTva() {
+  $("#tva-l").textContent = tva.dir === "ht" ? "Montant HT" : "Montant TTC";
+  $$("#tva-dir .chip").forEach(function (c) { c.classList.toggle("on", c.dataset.dir === tva.dir); });
+  var custom = $("#tva-custom").value.trim(), rate = custom !== "" ? parseNum(custom) : tva.rate, a = num("tva-amt");
+  drawTvaChips();
+  if (!okn(a) || !okn(rate) || rate < 0) { rows("tva-res", null, "Saisissez un montant et choisissez un taux."); return; }
+  var T = tvaCalc(a, rate, tva.dir);
+  rows("tva-res", [
+    moneyRow(tva.dir === "ht" ? "Montant TTC" : "Montant HT", tva.dir === "ht" ? T.ttc : T.ht, { big: true }),
+    moneyRow("TVA (" + pctFmt(rate, 2) + ")", T.tva),
+    moneyRow("Montant HT", T.ht, { sub: true }),
+    moneyRow("Montant TTC", T.ttc, { sub: true })
+  ]);
+}
+
+function calcDisc() {
+  var mode = $("#ds-mode").value;
+  $("#ds-price-l").textContent = mode === "final" ? "Prix initial" : "Prix après remise";
+  var p = num("ds-price"), d1 = num("ds-d1"), d2s = $("#ds-d2").value.trim(), d2 = d2s === "" ? 0 : parseNum(d2s);
+  var f = okn(d1) && okn(d2) ? (1 - d1 / 100) * (1 - d2 / 100) : NaN;
+  if (!okn(p) || p < 0 || !okn(f) || d1 < 0 || d1 >= 100 || d2 < 0 || d2 >= 100) { rows("ds-res", null, "Saisissez un prix et une remise (entre 0 et 100 %)."); return; }
+  var D = discountCalc(p, d1, d2, mode);
+  var list = [];
+  if (mode === "final") list.push(moneyRow("Prix après remise", D.final, { big: true }));
+  else list.push(moneyRow("Prix initial", D.orig, { big: true }));
+  list.push(moneyRow("Vous économisez", D.save));
+  if (d2 > 0) list.push({ l: "Remise totale équivalente", v: pctFmt(D.pct, 2), copy: String(Math.round(D.pct * 100) / 100), sub: true });
+  rows("ds-res", list);
+}
+
+function calcComp() {
+  var p0s = $("#ci-p0").value.trim(), ms = $("#ci-m").value.trim();
+  var p0 = p0s === "" ? 0 : parseNum(p0s), m = ms === "" ? 0 : parseNum(ms), r = num("ci-rate"), y = num("ci-years");
+  var valid = okn(p0) && okn(m) && okn(r) && okn(y) && p0 >= 0 && m >= 0 && r >= -50 && r <= 100 && y > 0 && y <= 100 && (p0 > 0 || m > 0);
+  if (!valid) { rows("ci-res", null, "Saisissez un capital ou un versement, un taux et une durée (jusqu'à 100 ans)."); $("#ci-tbl").textContent = ""; return; }
+  var R = compoundCalc(p0, m, r, y, $("#ci-kind").value === "nom");
+  rows("ci-res", [
+    moneyRow("Capital final", R.final, { big: true }),
+    moneyRow("Total versé", R.contributed),
+    moneyRow("Intérêts gagnés", R.interest)
+  ]);
+  table("ci-tbl", ["Année", "Versé", "Intérêts", "Capital"].map(function (h, i) { return i ? h + " (" + C() + ")" : h; }), R.rows.map(function (x) { return [String(x.y), n2(x.put), n2(x.interest), n2(x.bal)]; }));
+}
+
+function setPr(id, text, copyText) { var b = $("#" + id); b.textContent = text; b.dataset.copy = copyText == null ? "" : copyText; }
+function calcPct() {
+  var a, b;
+  a = num("pc1a"); b = num("pc1b");
+  okn(a) && okn(b) ? setPr("pc1r", fmt(a / 100 * b), plain(a / 100 * b)) : setPr("pc1r", "—");
+  a = num("pc2a"); b = num("pc2b");
+  okn(a) && okn(b) && b !== 0 ? setPr("pc2r", pctFmt(a / b * 100, 4), plain(a / b * 100)) : setPr("pc2r", "—");
+  a = num("pc3a"); b = num("pc3b");
+  if (okn(a) && okn(b) && a !== 0) { var v = (b - a) / Math.abs(a) * 100; setPr("pc3r", (v > 0 ? "+" : "") + pctFmt(v, 4), plain(v)); } else setPr("pc3r", "—");
+  a = num("pc4a"); b = num("pc4b");
+  okn(a) && okn(b) ? setPr("pc4r", fmt(a * (1 + b / 100)), plain(a * (1 + b / 100))) : setPr("pc4r", "—");
+  a = num("pc5a"); b = num("pc5b");
+  okn(a) && okn(b) ? setPr("pc5r", fmt(a * (1 - b / 100)), plain(a * (1 - b / 100))) : setPr("pc5r", "—");
+}
+
+var CALCS = { loan: calcLoan, tva: calcTva, disc: calcDisc, comp: calcComp, pct: calcPct };
+function applyCur() { $$(".cur").forEach(function (i) { i.textContent = C(); }); }
+function recalcAll() { applyCur(); Object.keys(CALCS).forEach(function (k) { CALCS[k](); }); }
+function setTab(t) {
+  save("ftab", t);
+  $$("#ftabs .chip").forEach(function (c) { c.classList.toggle("on", c.dataset.f === t); });
+  $$(".fp").forEach(function (p) { p.hidden = p.dataset.f !== t; });
+}
+$("#ftabs").addEventListener("click", function (e) { var c = e.target.closest(".chip"); if (c) setTab(c.dataset.f); });
+$("#p-fin").addEventListener("input", function (e) {
+  var p = e.target.closest(".fp");
+  if (p && CALCS[p.dataset.f]) CALCS[p.dataset.f]();
+});
+$("#tva-dir").addEventListener("click", function (e) { var c = e.target.closest("[data-dir]"); if (c) { tva.dir = c.dataset.dir; calcTva(); } });
+$("#tva-rates").addEventListener("click", function (e) {
+  var c = e.target.closest("[data-rate]");
+  if (c) { tva.rate = Number(c.dataset.rate); $("#tva-custom").value = ""; calcTva(); }
+});
+$("#p-fin").addEventListener("click", function (e) {
+  var r = e.target.closest("[data-copy]");
+  if (r && r.dataset.copy !== "") copy(r.dataset.copy);
+});
+
+/* Réglages */
+function showSettings() {
+  $("#set-rates").value = F.rates.map(function (r) { return String(r).replace(".", ","); }).join("; ");
+  $("#set-cur").value = F.cur;
+}
+$("#set-rates").addEventListener("input", function () {
+  var list = $("#set-rates").value.split(/[;\s]+/).map(parseNum).filter(function (x) { return okn(x) && x >= 0 && x <= 100; });
+  if (!list.length) return;
+  F.rates = list; if (F.rates.indexOf(tva.rate) < 0) tva.rate = F.rates[0];
+  save("fin", F); calcTva();
+});
+$("#set-cur").addEventListener("input", function () {
+  F.cur = $("#set-cur").value.trim() || "€"; save("fin", F); recalcAll();
+});
+$("#set-reset").addEventListener("click", function () {
+  F = { rates: DEF_FIN.rates.slice(), cur: DEF_FIN.cur }; tva.rate = F.rates[0]; save("fin", F); showSettings(); recalcAll(); toast("Réglages rétablis");
+});
+
+/* Démarrage */
+showSettings();
+recalcAll();
+var tab = load("ftab", "loan");
+setTab(CALCS[tab] ? tab : "loan");
+setMode(["basic", "sci", "fin"].indexOf(S.mode) >= 0 ? S.mode : "basic");
+
+/* Pour les tests : exposé seulement hors navigateur normal */
+window.WebAppsCalc = { evaluate: evaluate, fmt: fmt, loanCalc: loanCalc, capitalFromPayment: capitalFromPayment, compoundCalc: compoundCalc, tvaCalc: tvaCalc, discountCalc: discountCalc, parseNum: parseNum };
+})();
+</script>
+</body>
+</html>

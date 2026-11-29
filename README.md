@@ -85,6 +85,15 @@ Des petits jeux, hors ligne, au doigt comme au clavier :
 
 📄 **[Documentation](docs/JEUX.md)** · 📦 **[08_games.html](code/08_games.html)**
 
+### 🧮 Calculatrice
+
+Une calculatrice à trois modes commutables :
+- Basique : pourcentages à la manière d'une vraie calculatrice (`200 + 10 %` = 220), mémoire, historique, clavier
+- Scientifique : trigonométrie (degrés ou radians), logarithmes, puissances, racines, factorielle, constantes
+- Finance : prêt avec tableau d'amortissement, TVA (taux français réglables), remises, intérêts composés, pourcentages
+
+📄 **[Documentation](docs/CALCULATRICE.md)** · 📦 **[09_calculatrice.html](code/09_calculatrice.html)**
+
 ## Prochains outils
 
 La liste des outils envisagés est dans [docs/suggested_apps_nextsteps.md](docs/suggested_apps_nextsteps.md).
@@ -191,6 +200,7 @@ La structure du repo:
 │   ├── LISEUSE.md
 │   ├── TODO.md
 │   ├── CONVERTISSEUR.md
+│   ├── CALCULATRICE.md
 │   ├── CARTES.md
 │   ├── PROTOBOARD.md
 │   ├── STYLE.md                   # Style commun : variables et composants
