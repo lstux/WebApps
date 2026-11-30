@@ -378,6 +378,62 @@ main { max-width: 960px; margin: 0 auto; padding: 4px 16px calc(44px + env(safe-
 .editing .tool { padding-bottom: 62px; }
 .tool.dragging { opacity: .45; }
 .tool.over { border-color: var(--ac); box-shadow: 0 0 0 3px var(--ac-soft); }
+
+/* Mode bureau */
+body.desk { overflow: hidden; }
+body.desk .hero, body.desk main, body.desk .editbar { display: none; }
+#desk { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: linear-gradient(135deg, color-mix(in srgb,var(--ac) 20%,var(--bg)), color-mix(in srgb,var(--ac2) 16%,var(--bg))); }
+#desk[hidden] { display: none; }
+#area { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.dicons { position: absolute; inset: 0; padding: 14px; display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; gap: 6px; }
+.dicon { width: 92px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 6px; border-radius: var(--r-m); background: transparent; color: var(--fg); font: inherit; font-size: 12px; font-weight: 600; text-align: center; cursor: pointer; }
+.dicon:hover, .dicon:focus-visible { background: var(--glass); }
+.dicon .si { width: 48px; height: 48px; border-radius: 14px; box-shadow: 0 6px 14px color-mix(in srgb,var(--ac2) 26%,transparent); }
+.si { flex: none; display: grid; place-items: center; background: linear-gradient(135deg, var(--ac), var(--ac2)); color: #fff; font-weight: 800; }
+.win { position: absolute; display: flex; flex-direction: column; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden;
+  box-shadow: 0 18px 48px color-mix(in srgb,var(--ac) 22%,transparent), var(--shadow); animation: win-in .22s var(--spring) both; }
+.win.min { display: none; }
+.win[data-mode=max], .compact .win { border-radius: 0; border: 0; }
+.wbar { flex: none; display: flex; align-items: center; gap: 6px; height: 42px; padding: 0 6px 0 10px; background: var(--card2); touch-action: none; user-select: none; -webkit-user-select: none; cursor: default; }
+.win.inactive .wbar { opacity: .72; }
+.wbar .wi .si { width: 22px; height: 22px; border-radius: 7px; font-size: 12px; }
+.wbar .wt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: 14px; }
+.wb { flex: none; width: 34px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: transparent; color: var(--fg); font-size: 15px; cursor: pointer; }
+.wb:hover { background: var(--ac-soft); color: var(--ac); }
+.wb.wx:hover { background: var(--err); color: #fff; }
+.win iframe { flex: 1; width: 100%; border: 0; background: var(--bg); min-height: 0; }
+.dragging iframe, .resizing iframe { pointer-events: none; }
+.rz { position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; cursor: nwse-resize; touch-action: none; z-index: 2;
+  background: linear-gradient(135deg, transparent 55%, var(--mut2) 55% 63%, transparent 63% 73%, var(--mut2) 73% 81%, transparent 81%); }
+.win:not([data-mode=float]) .rz, .compact .rz, .compact .snap, .compact .wmax { display: none; }
+.taskbar { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 10px calc(6px + env(safe-area-inset-bottom,0px)); background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 1px solid var(--line); z-index: 60; }
+.sbtn { flex: none; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: var(--r-s); background: var(--grad); color: var(--on-ac); font: inherit; font-weight: 700; cursor: pointer; transition: transform .15s var(--spring); }
+.sbtn:active { transform: scale(.95); }
+.tasks { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.tasks::-webkit-scrollbar { display: none; }
+.task { flex: 0 1 170px; min-width: 44px; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px; border-radius: var(--r-s); background: var(--card2); color: var(--fg); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; }
+.task span.t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task .si { width: 22px; height: 22px; border-radius: 7px; font-size: 12px; }
+.task.on { background: var(--ac-soft); border-bottom-color: var(--ac); }
+.task.minimized { opacity: .6; }
+.tbtn { flex: none; height: 40px; padding: 0 12px; border-radius: var(--r-s); background: var(--card2); color: var(--fg); font: inherit; font-size: 15px; cursor: pointer; }
+.tbtn[hidden] { display: none; }
+.clock { flex: none; min-width: 46px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 14px; }
+.compact .sbtn span, .compact .clock { display: none; }
+.compact .task { flex: 0 0 44px; justify-content: center; padding: 0; }
+.compact .task span.t { display: none; }
+.start { position: absolute; left: 10px; bottom: calc(60px + env(safe-area-inset-bottom,0px)); z-index: 70; width: min(340px, calc(100vw - 20px)); max-height: min(520px, 70%); display: flex; flex-direction: column; padding: 10px;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: 0 18px 48px color-mix(in srgb,var(--ac) 25%,transparent), var(--shadow); animation: win-in .18s var(--spring) both; }
+.start[hidden] { display: none; }
+.start input { margin-bottom: 8px; }
+.slist { overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.sitem { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: var(--r-s); background: transparent; color: var(--fg); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.sitem:hover, .sitem:focus-visible { background: var(--ac-soft); }
+.sitem .si { width: 32px; height: 32px; border-radius: 10px; font-size: 15px; }
+.sempty { padding: 14px 8px; color: var(--mut); text-align: center; font-size: 14px; }
+.sfoot { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.sfoot .btn { width: 100%; }
+@keyframes win-in { from { opacity: 0; transform: scale(.96) translateY(8px); } }
 </style>
 </head>
 <body>
@@ -387,6 +443,7 @@ main { max-width: 960px; margin: 0 auto; padding: 4px 16px calc(44px + env(safe-
     <p>@@APP_DESC@@</p>
     <span class="count">@@COUNT@@</span>
   </div>
+  <button class="iconbtn tools-btn" id="deskbtn" type="button" title="Mode bureau" aria-label="Mode bureau">🖥</button>
   <button class="iconbtn tools-btn" id="edit" type="button" aria-pressed="false" title="Réorganiser les outils" aria-label="Réorganiser les outils">⇅</button>
   <button class="iconbtn themebtn" data-theme-toggle></button>
 </header>
@@ -400,6 +457,258 @@ main { max-width: 960px; margin: 0 auto; padding: 4px 16px calc(44px + env(safe-
 @@CARDS@@
   </div>
 </main>
+<div id="desk" hidden>
+  <div id="area">
+    <div class="dicons" id="dicons"></div>
+    <div class="start" id="start" hidden>
+      <input type="search" id="ssearch" placeholder="Rechercher un outil…" autocomplete="off" aria-label="Rechercher un outil">
+      <div class="slist" id="slist"></div>
+      <div class="sfoot"><button class="btn" id="dexit" type="button">Quitter le mode bureau</button></div>
+    </div>
+  </div>
+  <nav class="taskbar" aria-label="Barre des tâches">
+    <button class="sbtn" id="sbtn" type="button" aria-label="Menu Démarrer">⊞ <span>Démarrer</span></button>
+    <div class="tasks" id="tasks"></div>
+    <button class="tbtn" id="tile" type="button" title="Mettre les deux dernières fenêtres côte à côte" aria-label="Côte à côte" hidden>◧◨</button>
+    <button class="iconbtn themebtn" data-theme-toggle></button>
+    <span class="clock" id="clock"></span>
+  </nav>
+</div>
+<script>
+(function () {
+  "use strict";
+  if (window.top !== window.self) return;   /* une page de l'index dans une fenêtre : pas de bureau dans le bureau */
+  var KEY = "webapps.desktop";
+  var $ = function (s) { return document.querySelector(s); };
+  var desk = $("#desk"), area = $("#area"), start = $("#start"), tasksBox = $("#tasks");
+  var wins = [], z = 10;
+  var MINW = 300, MINH = 220;
+
+  function apps() {
+    return Array.prototype.slice.call(document.querySelectorAll(".tools .tool")).map(function (c) {
+      var img = c.querySelector("img.ticon"), t = c.querySelector("h2").textContent;
+      return { href: c.getAttribute("href"), title: t, icon: img ? img.getAttribute("src") : null, letter: t.charAt(0).toUpperCase(), c1: c.style.getPropertyValue("--c1"), c2: c.style.getPropertyValue("--c2") };
+    });
+  }
+  function iconEl(a) {
+    var e;
+    if (a.icon) { e = document.createElement("img"); e.src = a.icon; e.alt = ""; e.className = "si"; }
+    else { e = document.createElement("span"); e.className = "si"; e.textContent = a.letter; if (a.c1) e.style.background = "linear-gradient(135deg," + a.c1 + "," + (a.c2 || a.c1) + ")"; }
+    return e;
+  }
+  var isCompact = function () { return area.clientWidth < 700; };
+  var isPortrait = function () { return area.clientHeight > area.clientWidth; };
+
+  /* Géométrie ------------------------------------------------------------------------------ */
+  function defRect() {
+    var W = area.clientWidth, H = area.clientHeight, n = wins.length % 8;
+    var w = Math.min(780, Math.round(W * .7)), h = Math.min(580, Math.round(H * .8));
+    return [Math.min(24 + n * 30, Math.max(0, W - w)), Math.min(20 + n * 30, Math.max(0, H - h)), w, h];
+  }
+  function rectOf(w) {
+    var W = area.clientWidth, H = area.clientHeight, m = isCompact() ? "max" : w.mode;
+    if (m === "max") return [0, 0, W, H];
+    if (m === "snapA") return isPortrait() ? [0, 0, W, Math.round(H / 2)] : [0, 0, Math.round(W / 2), H];
+    if (m === "snapB") return isPortrait() ? [0, Math.round(H / 2), W, H - Math.round(H / 2)] : [Math.round(W / 2), 0, W - Math.round(W / 2), H];
+    if (!w.rect) w.rect = defRect();
+    var r = w.rect;
+    r[2] = Math.max(MINW, Math.min(r[2], W)); r[3] = Math.max(MINH, Math.min(r[3], H));
+    r[0] = Math.max(-r[2] + 90, Math.min(r[0], W - 90)); r[1] = Math.max(0, Math.min(r[1], H - 42));
+    return r;
+  }
+  function place(w) {
+    var r = rectOf(w), s = w.el.style;
+    s.left = r[0] + "px"; s.top = r[1] + "px"; s.width = r[2] + "px"; s.height = r[3] + "px";
+    w.el.dataset.mode = isCompact() ? "max" : w.mode;
+  }
+  function relayout() {
+    desk.classList.toggle("compact", isCompact());
+    wins.forEach(place);
+    updateTile();
+  }
+
+  /* Focus et barre des tâches ------------------------------------------------------------- */
+  function topWin() { var t = null; wins.forEach(function (x) { if (!x.min && (!t || x.z > t.z)) t = x; }); return t; }
+  function refresh() {
+    var top = topWin();
+    wins.forEach(function (x) {
+      x.el.classList.toggle("inactive", x !== top);
+      x.task.classList.toggle("on", x === top);
+      x.task.classList.toggle("minimized", x.min);
+    });
+    updateTile();
+  }
+  function focus(w) { w.min = false; w.el.classList.remove("min"); w.z = ++z; w.el.style.zIndex = w.z; refresh(); }
+  function minimize(w) { w.min = true; w.el.classList.add("min"); refresh(); }
+  function close(w) {
+    w.el.remove(); w.task.remove();
+    wins.splice(wins.indexOf(w), 1);
+    refresh();
+  }
+  function updateTile() {
+    var vis = wins.filter(function (x) { return !x.min; }).length;
+    $("#tile").hidden = isCompact() || vis < 2;
+  }
+  $("#tile").addEventListener("click", function () {
+    var vis = wins.filter(function (x) { return !x.min; }).sort(function (a, b) { return b.z - a.z; });
+    if (vis.length < 2) return;
+    vis[1].mode = "snapA"; vis[0].mode = "snapB";
+    place(vis[1]); place(vis[0]);
+  });
+
+  /* Fenêtres -------------------------------------------------------------------------------- */
+  function patchHome(ifr) {
+    try {
+      Array.prototype.forEach.call(ifr.contentDocument.querySelectorAll("[data-home]"), function (l) {
+        l.addEventListener("click", function (e) { e.preventDefault(); });
+        l.style.cursor = "default";
+      });
+    } catch (e) { /* page d'un autre domaine ou ouverte depuis un fichier : on laisse tel quel */ }
+  }
+  function openApp(a) {
+    var ex = wins.filter(function (x) { return x.href === a.href; })[0];
+    if (ex) { focus(ex); return; }
+    var el = document.createElement("div");
+    el.className = "win";
+    el.innerHTML = '<div class="wbar"><span class="wi"></span><span class="wt"></span>' +
+      '<button type="button" class="wb snap" data-act="snapA" aria-label="Moitié gauche (ou haut)" title="Moitié gauche (ou haut)">◧</button>' +
+      '<button type="button" class="wb snap" data-act="snapB" aria-label="Moitié droite (ou bas)" title="Moitié droite (ou bas)">◨</button>' +
+      '<button type="button" class="wb" data-act="min" aria-label="Réduire" title="Réduire">–</button>' +
+      '<button type="button" class="wb wmax" data-act="max" aria-label="Agrandir" title="Agrandir">□</button>' +
+      '<button type="button" class="wb wx" data-act="close" aria-label="Fermer" title="Fermer">✕</button></div>' +
+      '<iframe></iframe><div class="rz"></div>';
+    el.querySelector(".wi").appendChild(iconEl(a));
+    el.querySelector(".wt").textContent = a.title;
+    var ifr = el.querySelector("iframe");
+    ifr.title = a.title;
+    ifr.addEventListener("load", function () { patchHome(ifr); });
+    ifr.src = a.href;
+    var task = document.createElement("button");
+    task.type = "button"; task.className = "task"; task.title = a.title;
+    task.appendChild(iconEl(a));
+    var tt = document.createElement("span"); tt.className = "t"; tt.textContent = a.title; task.appendChild(tt);
+    var w = { href: a.href, title: a.title, el: el, ifr: ifr, task: task, mode: "float", rect: null, min: false, z: 0 };
+    wins.push(w);
+    area.appendChild(el); tasksBox.appendChild(task);
+    place(w); focus(w);
+
+    task.addEventListener("click", function () {
+      if (w.min) focus(w); else if (topWin() === w) minimize(w); else focus(w);
+    });
+    el.addEventListener("pointerdown", function () { if (topWin() !== w) focus(w); });
+    el.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-act]");
+      if (!b) return;
+      var act = b.getAttribute("data-act");
+      if (act === "close") close(w);
+      else if (act === "min") minimize(w);
+      else if (act === "max") { w.mode = w.mode === "max" ? "float" : "max"; place(w); }
+      else { w.mode = w.mode === act ? "float" : act; place(w); }
+    });
+    var bar = el.querySelector(".wbar");
+    bar.addEventListener("dblclick", function (e) { if (!e.target.closest("button") && !isCompact()) { w.mode = w.mode === "max" ? "float" : "max"; place(w); } });
+    bar.addEventListener("pointerdown", function (e) {
+      if (e.target.closest("button") || isCompact() || e.button !== 0) return;
+      var ar = area.getBoundingClientRect(), r = rectOf(w).slice(), sx = e.clientX, sy = e.clientY, moved = false, ox = sx - ar.left - r[0], oy = sy - ar.top - r[1];
+      bar.setPointerCapture(e.pointerId);
+      function mv(ev) {
+        if (!moved) {
+          if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 4) return;
+          moved = true;
+          if (w.mode !== "float") { var f = w.rect || defRect(); w.mode = "float"; w.rect = [0, 0, f[2], f[3]]; ox = Math.round(f[2] / 2); oy = 16; }
+          desk.classList.add("dragging");
+        }
+        w.rect[0] = ev.clientX - ar.left - ox; w.rect[1] = ev.clientY - ar.top - oy;
+        place(w);
+      }
+      function up() { bar.removeEventListener("pointermove", mv); bar.removeEventListener("pointerup", up); bar.removeEventListener("pointercancel", up); desk.classList.remove("dragging"); }
+      bar.addEventListener("pointermove", mv); bar.addEventListener("pointerup", up); bar.addEventListener("pointercancel", up);
+    });
+    var rz = el.querySelector(".rz");
+    rz.addEventListener("pointerdown", function (e) {
+      if (isCompact() || w.mode !== "float" || e.button !== 0) return;
+      e.preventDefault();
+      var r0 = rectOf(w).slice(), sx = e.clientX, sy = e.clientY;
+      rz.setPointerCapture(e.pointerId);
+      desk.classList.add("resizing");
+      function mv(ev) { w.rect = [r0[0], r0[1], r0[2] + ev.clientX - sx, r0[3] + ev.clientY - sy]; place(w); }
+      function up() { rz.removeEventListener("pointermove", mv); rz.removeEventListener("pointerup", up); rz.removeEventListener("pointercancel", up); desk.classList.remove("resizing"); }
+      rz.addEventListener("pointermove", mv); rz.addEventListener("pointerup", up); rz.addEventListener("pointercancel", up);
+    });
+  }
+  /* Un clic dans une fenêtre (dans l'iframe) ne remonte pas à la page : on le repère par la perte de focus. */
+  window.addEventListener("blur", function () {
+    setTimeout(function () {
+      var ae = document.activeElement;
+      if (ae && ae.tagName === "IFRAME") {
+        var w = wins.filter(function (x) { return x.ifr === ae; })[0];
+        if (w && topWin() !== w) focus(w);
+      }
+    }, 0);
+  });
+
+  /* Menu Démarrer et icônes du bureau ---------------------------------------------------- */
+  function renderStart(q) {
+    var list = $("#slist"), n = 0;
+    list.textContent = "";
+    apps().forEach(function (a) {
+      if (q && a.title.toLowerCase().indexOf(q) < 0) return;
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "sitem";
+      b.appendChild(iconEl(a));
+      var t = document.createElement("span"); t.textContent = a.title; b.appendChild(t);
+      b.addEventListener("click", function () { openApp(a); toggleStart(false); });
+      list.appendChild(b); n++;
+    });
+    if (!n) { var d = document.createElement("div"); d.className = "sempty"; d.textContent = "Aucun outil trouvé."; list.appendChild(d); }
+  }
+  function toggleStart(on) {
+    start.hidden = !on;
+    if (on) {
+      $("#ssearch").value = "";
+      renderStart("");
+      if (window.matchMedia("(pointer: fine)").matches) $("#ssearch").focus();
+    }
+  }
+  $("#sbtn").addEventListener("click", function () { toggleStart(start.hidden); });
+  $("#ssearch").addEventListener("input", function (e) { renderStart(e.target.value.trim().toLowerCase()); });
+  $("#ssearch").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { var f = $("#slist .sitem"); if (f) f.click(); }
+  });
+  document.addEventListener("pointerdown", function (e) {
+    if (!start.hidden && !e.target.closest("#start, #sbtn")) toggleStart(false);
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !start.hidden) toggleStart(false); });
+  function renderIcons() {
+    var box = $("#dicons");
+    box.textContent = "";
+    apps().forEach(function (a) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "dicon";
+      b.appendChild(iconEl(a));
+      var t = document.createElement("span"); t.textContent = a.title; b.appendChild(t);
+      b.addEventListener("click", function () { openApp(a); });
+      box.appendChild(b);
+    });
+  }
+
+  /* Entrer et sortir ------------------------------------------------------------------------ */
+  function tick() { $("#clock").textContent = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); }
+  function setDesk(on) {
+    document.body.classList.toggle("desk", on);
+    desk.hidden = !on;
+    try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) {}
+    if (on) { renderIcons(); relayout(); tick(); } else toggleStart(false);
+  }
+  $("#deskbtn").addEventListener("click", function () { setDesk(true); });
+  $("#dexit").addEventListener("click", function () { setDesk(false); });
+  if (window.ResizeObserver) new ResizeObserver(relayout).observe(area); else window.addEventListener("resize", relayout);
+  setInterval(tick, 20000);
+  var saved = false;
+  try { saved = localStorage.getItem(KEY) === "1"; } catch (e) {}
+  if (saved) setDesk(true);
+})();
+</script>
 <script>
 (function () {
   "use strict";
