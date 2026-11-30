@@ -362,6 +362,22 @@ main { max-width: 960px; margin: 0 auto; padding: 4px 16px calc(44px + env(safe-
 @keyframes rise { from { opacity: 0; transform: translateY(16px) scale(.97); } }
 @keyframes logo-in { from { opacity: 0; transform: rotate(-16deg) scale(.55); } }
 @media (max-width: 480px) { .ticon { width: 56px; height: 56px; border-radius: 16px; } .tool .arrow { display: none; } }
+.hero .tools-btn { flex: none; margin-right: 8px; font-size: 18px; }
+.editbar { max-width: 960px; margin: 0 auto; padding: 0 16px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--mut); font-size: 14px; }
+.editbar span { flex: 1 1 220px; }
+.editbar[hidden], .ctl { display: none; }
+.editing .ctl { display: flex; }
+.ctl { position: absolute; right: 10px; bottom: 10px; z-index: 2; gap: 6px; }
+.ctl [role=button] { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--card2); color: var(--fg); font-size: 16px; cursor: pointer; user-select: none; -webkit-user-select: none;
+  transition: transform .15s var(--spring), background .15s; }
+.ctl [role=button]:hover { background: var(--ac-soft); color: var(--ac); }
+.ctl [role=button]:active { transform: scale(.88); }
+.editing .tool { cursor: grab; outline: 2px dashed color-mix(in srgb,var(--c1) 45%,transparent); outline-offset: -2px; }
+.editing .tool:hover { transform: none; box-shadow: var(--shadow); }
+.editing .tool .arrow { display: none; }
+.editing .tool { padding-bottom: 62px; }
+.tool.dragging { opacity: .45; }
+.tool.over { border-color: var(--ac); box-shadow: 0 0 0 3px var(--ac-soft); }
 </style>
 </head>
 <body>
@@ -371,13 +387,104 @@ main { max-width: 960px; margin: 0 auto; padding: 4px 16px calc(44px + env(safe-
     <p>@@APP_DESC@@</p>
     <span class="count">@@COUNT@@</span>
   </div>
+  <button class="iconbtn tools-btn" id="edit" type="button" aria-pressed="false" title="Réorganiser les outils" aria-label="Réorganiser les outils">⇅</button>
   <button class="iconbtn themebtn" data-theme-toggle></button>
 </header>
+<div class="editbar" id="editbar" hidden>
+  <span>Touchez ◀ ▶ sur une carte, ou glissez-la à la souris. L'ordre est gardé sur cet appareil.</span>
+  <button class="btn" id="reset" type="button">Ordre d'origine</button>
+  <button class="btn primary" id="done" type="button">Terminé</button>
+</div>
 <main>
   <div class="tools">
 @@CARDS@@
   </div>
 </main>
+<script>
+(function () {
+  "use strict";
+  var KEY = "webapps.order";
+  var box = document.querySelector(".tools");
+  var cards = function () { return Array.prototype.slice.call(box.querySelectorAll(".tool")); };
+  var id = function (c) { return c.getAttribute("href"); };
+  var DEFAULT = cards().map(id);
+  function read() { try { var v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v : null; } catch (e) { return null; } }
+  function write(list) { try { if (list) localStorage.setItem(KEY, JSON.stringify(list)); else localStorage.removeItem(KEY); } catch (e) {} }
+  function renumber() { cards().forEach(function (c, i) { c.style.setProperty("--i", i); }); }
+  function arrange(order) {
+    var by = {}, seen = {};
+    cards().forEach(function (c) { by[id(c)] = c; });
+    (order || []).forEach(function (h) { if (by[h] && !seen[h]) { box.appendChild(by[h]); seen[h] = 1; } });
+    DEFAULT.forEach(function (h) { if (!seen[h]) box.appendChild(by[h]); });
+    renumber();
+  }
+  function persist() { renumber(); write(cards().map(id)); }
+
+  cards().forEach(function (c) {
+    var ctl = document.createElement("span");
+    ctl.className = "ctl";
+    ctl.innerHTML = '<span role="button" tabindex="0" data-d="-1" aria-label="Placer avant" title="Placer avant">◀</span><span role="button" tabindex="0" data-d="1" aria-label="Placer après" title="Placer après">▶</span>';
+    c.appendChild(ctl);
+  });
+  arrange(read());
+
+  var editing = false;
+  function setEditing(on) {
+    editing = on;
+    document.body.classList.toggle("editing", on);
+    document.getElementById("editbar").hidden = !on;
+    document.getElementById("edit").setAttribute("aria-pressed", on ? "true" : "false");
+    cards().forEach(function (c) { c.draggable = on; });
+  }
+  function move(card, d) {
+    var ref = d < 0 ? card.previousElementSibling : card.nextElementSibling;
+    if (!ref) return;
+    if (d < 0) box.insertBefore(card, ref); else box.insertBefore(ref, card);
+    persist();
+    var b = card.querySelector('.ctl [data-d="' + d + '"]');
+    if (b) b.focus();
+  }
+  document.getElementById("edit").addEventListener("click", function () { setEditing(!editing); });
+  document.getElementById("done").addEventListener("click", function () { setEditing(false); });
+  document.getElementById("reset").addEventListener("click", function () { write(null); arrange(DEFAULT); });
+  box.addEventListener("click", function (e) {
+    if (!editing) return;
+    e.preventDefault();
+    var b = e.target.closest("[data-d]");
+    if (b) move(b.closest(".tool"), Number(b.getAttribute("data-d")));
+  });
+  box.addEventListener("keydown", function (e) {
+    var b = editing && e.target.closest && e.target.closest("[data-d]");
+    if (b && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); move(b.closest(".tool"), Number(b.getAttribute("data-d"))); }
+  });
+
+  var drag = null;
+  box.addEventListener("dragstart", function (e) {
+    var c = e.target.closest && e.target.closest(".tool");
+    if (!editing || !c) { e.preventDefault(); return; }
+    drag = c; c.classList.add("dragging");
+    if (e.dataTransfer) { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", id(c)); }
+  });
+  box.addEventListener("dragover", function (e) {
+    var t = e.target.closest && e.target.closest(".tool");
+    if (!drag || !t || t === drag) return;
+    e.preventDefault();
+    cards().forEach(function (c) { c.classList.toggle("over", c === t); });
+  });
+  box.addEventListener("drop", function (e) {
+    var t = e.target.closest && e.target.closest(".tool");
+    if (!drag || !t || t === drag) return;
+    e.preventDefault();
+    var list = cards();
+    if (list.indexOf(drag) < list.indexOf(t)) box.insertBefore(drag, t.nextElementSibling); else box.insertBefore(drag, t);
+    persist();
+  });
+  box.addEventListener("dragend", function () {
+    cards().forEach(function (c) { c.classList.remove("dragging", "over"); });
+    drag = null;
+  });
+})();
+</script>
 </body>
 </html>
 """
