@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Calculatrice</title>
-<meta name="description" content="Calculatrice basique, scientifique et finance : prêt, TVA, remises, intérêts composés, pourcentages.">
+<meta name="description" content="Calculatrice basique, scientifique, finance (prêt, TVA, remises, intérêts) et graphique : courbes f(x) et surfaces 3D f(x,y).">
 <link rel="stylesheet" href="common.css">
 <link rel="icon" type="image/svg+xml" href="icons/calculatrice.svg">
 <script src="common.js"></script>
@@ -99,6 +99,40 @@ details.amort[open] summary,details.card[open] summary{color:var(--fg)}
 .pr{margin-left:auto;min-width:92px;background:var(--ac-soft);color:var(--ac);border-radius:var(--r-s);padding:7px 12px;font:inherit;font-weight:700;cursor:pointer;font-variant-numeric:tabular-nums}
 .pr:active{transform:scale(.95)}
 .setgrid{display:grid;gap:12px;margin-top:10px}
+
+/* Graphique */
+body.is-graph main{max-width:900px}
+.graph .chips{margin-bottom:12px}
+.gwrap{position:relative;padding:0;overflow:hidden}
+.gwrap canvas{display:block;width:100%;height:min(62vh,540px);min-height:280px;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.gwrap.d3 canvas{cursor:grab}
+.gwrap.d3 canvas:active{cursor:grabbing}
+.gbar{position:absolute;top:8px;right:8px;display:flex;gap:6px}
+.gbar .iconbtn{--icon-size:36px;font-size:19px;font-weight:700;color:var(--fg);background:color-mix(in srgb,var(--card2) 88%,transparent);backdrop-filter:blur(6px)}
+.gread{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;min-height:38px;padding:8px 12px;border-top:1px solid var(--line);font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.gread b{color:var(--fg);font-weight:650}
+.gread i{font-style:normal;font-weight:700}
+.zbar{display:inline-block;width:90px;height:10px;border-radius:999px;vertical-align:middle;background:linear-gradient(90deg,#0d0887,#7e03a8,#cc4778,#f89540,#f0f921)}
+.gp>*+*{margin-top:10px}
+.flist{display:grid;gap:10px}
+.frow{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center}
+.fdot{width:26px;height:26px;border-radius:50%;border:3px solid var(--fc);background:transparent;cursor:pointer;transition:background .15s,transform .12s var(--spring)}
+.fdot.on{background:var(--fc)}
+.fdot:active{transform:scale(.88)}
+.fx{display:flex;align-items:center;gap:8px;min-width:0}
+.fx span{font-weight:650;white-space:nowrap;color:var(--fc,var(--fg))}
+.fx input{flex:1;min-width:0;font-family:var(--f-mono)}
+.fdel{--icon-size:34px;font-size:18px;color:var(--mut)}
+.ferr{grid-column:2/-1;color:var(--err);font-size:12.5px;min-height:0}
+.ferr:empty{display:none}
+.gins{display:flex;flex-wrap:wrap;gap:6px}
+.gins button{min-width:40px;background:var(--card2);border-radius:var(--r-s);padding:7px 10px;font:inherit;font-size:15px;font-weight:600;color:var(--fg);cursor:pointer;transition:transform .12s var(--spring)}
+.gins button:active{transform:scale(.92)}
+.gins button.v{background:var(--ac-soft);color:var(--ac)}
+.rng{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.rng input{font-family:var(--f-mono)}
+.graph .hint code{font-family:var(--f-mono);font-size:12px;background:var(--card2);border-radius:5px;padding:1px 5px}
+.g3opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end}
 </style>
 </head>
 <body>
@@ -112,6 +146,7 @@ details.amort[open] summary,details.card[open] summary{color:var(--fg)}
     <button class="chip" data-mode="basic">Basique</button>
     <button class="chip" data-mode="sci">Scientifique</button>
     <button class="chip" data-mode="fin">Finance</button>
+    <button class="chip" data-mode="graph">Graphique</button>
   </div>
 </div></header>
 
@@ -216,6 +251,58 @@ details.amort[open] summary,details.card[open] summary{color:var(--fg)}
     </div>
   </details>
 </section>
+
+<!-- Graphique -->
+<section class="graph" id="p-graph" hidden>
+  <div class="chips" id="gdim">
+    <button class="chip" data-dim="2">Courbes f(x)</button>
+    <button class="chip" data-dim="3">Surface 3D f(x,y)</button>
+  </div>
+  <div class="card gwrap" id="gwrap">
+    <canvas id="gcv" role="img" aria-label="Graphique des fonctions"></canvas>
+    <div class="gbar">
+      <button type="button" class="iconbtn" id="gzin" title="Zoomer" aria-label="Zoomer">+</button>
+      <button type="button" class="iconbtn" id="gzout" title="Dézoomer" aria-label="Dézoomer">−</button>
+      <button type="button" class="iconbtn" id="greset" title="Vue initiale" aria-label="Vue initiale">⟲</button>
+    </div>
+    <div class="gread" id="gread" aria-live="polite"></div>
+  </div>
+
+  <div class="card gp" data-dim="2">
+    <div class="flist" id="flist"></div>
+    <button type="button" class="btn" id="fadd">+ Ajouter une fonction</button>
+  </div>
+
+  <div class="card gp" data-dim="3" hidden>
+    <div class="frow" style="--fc:var(--ac)">
+      <span></span>
+      <label class="fx"><span>f(x,y) =</span><input type="text" id="f3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex. sin(x)·cos(y)"></label>
+      <span></span>
+      <div class="ferr" id="f3err"></div>
+    </div>
+    <div class="chips" id="ex3">
+      <button class="chip" data-ex="sin(x)*cos(y)">Vagues</button>
+      <button class="chip" data-ex="(x^2-y^2)/10">Selle</button>
+      <button class="chip" data-ex="4*sin(sqrt(x^2+y^2))/sqrt(x^2+y^2)">Ondes</button>
+      <button class="chip" data-ex="3*exp(-(x^2+y^2)/6)*cos(x)*cos(y)">Bosses</button>
+      <button class="chip" data-ex="abs(x)+abs(y)">Pyramide</button>
+    </div>
+    <div class="rng">
+      <label class="fl"><span>x min</span><input type="text" id="r3x0" autocomplete="off" inputmode="decimal"></label>
+      <label class="fl"><span>x max</span><input type="text" id="r3x1" autocomplete="off" inputmode="decimal"></label>
+      <label class="fl"><span>y min</span><input type="text" id="r3y0" autocomplete="off" inputmode="decimal"></label>
+      <label class="fl"><span>y max</span><input type="text" id="r3y1" autocomplete="off" inputmode="decimal"></label>
+    </div>
+    <div class="ferr" id="r3err"></div>
+    <div class="g3opts">
+      <div class="fl"><span>Rendu</span><div class="chips" id="st3"><button class="chip" data-w="0">Surface pleine</button><button class="chip" data-w="1">Fil de fer</button></div></div>
+      <label class="fl"><span>Précision</span><select id="res3"><option value="24">Rapide (24 × 24)</option><option value="40">Normale (40 × 40)</option><option value="60">Fine (60 × 60)</option></select></label>
+    </div>
+  </div>
+
+  <div class="card gins" id="gins" aria-label="Insérer dans la formule"></div>
+  <p class="hint">Angles en radians. Exemples : <code>x^2 − 3</code>, <code>2sin(3x)</code>, <code>1/x</code>, <code>√(x)</code>, <code>exp(−x^2)</code>. Bornes : on peut écrire <code>2π</code>.</p>
+</section>
 </main>
 
 <script>
@@ -249,6 +336,20 @@ function parseNum(s) {
   return Number(s);
 }
 
+/* « xsin » → x, sin ; « xy » → x, y ; « exp » reste entier (plus long nom connu d'abord) */
+var WORDS = FN1.concat(["pi", "e", "ans", "x", "y"]);
+function splitWord(w) {
+  if (WORDS.indexOf(w) >= 0) return [w];
+  var res = [], p = 0;
+  while (p < w.length) {
+    var best = "";
+    for (var j = 0; j < WORDS.length; j++) if (WORDS[j].length > best.length && w.substr(p, WORDS[j].length) === WORDS[j]) best = WORDS[j];
+    if (!best) return [w]; /* mot inconnu : l'analyseur le signalera en entier */
+    res.push(best); p += best.length;
+  }
+  return res;
+}
+
 function tokenize(src) {
   var s = String(src).replace(/\s+/g, ""), out = [], i = 0;
   var numRe = /^(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][+-]?\d+)?/;
@@ -261,7 +362,7 @@ function tokenize(src) {
     if (c === "π") { out.push({ t: "w", v: "pi" }); i++; continue; }
     if (c === "√") { out.push({ t: "w", v: "sqrt" }); i++; continue; }
     if (c === "∛") { out.push({ t: "w", v: "cbrt" }); i++; continue; }
-    if ((m = /^[A-Za-z]+/.exec(rest))) { out.push({ t: "w", v: m[0].toLowerCase() }); i += m[0].length; continue; }
+    if ((m = /^[A-Za-z]+/.exec(rest))) { splitWord(m[0].toLowerCase()).forEach(function (w) { out.push({ t: "w", v: w }); }); i += m[0].length; continue; }
     throw new Error("Caractère inconnu : " + c);
   }
   return out;
@@ -318,6 +419,7 @@ function parse(tokens) {
       if (k.v === "pi") return { t: "num", v: Math.PI };
       if (k.v === "e") return { t: "num", v: Math.E };
       if (k.v === "ans") return { t: "ans" };
+      if (k.v === "x" || k.v === "y") return { t: "var", v: k.v };
       if (FN1.indexOf(k.v) >= 0) {
         var arg;
         if (isOp("(")) { p++; arg = expr(); closeParen(); }
@@ -369,6 +471,11 @@ function ev(n, ctx) {
   switch (n.t) {
     case "num": return n.v;
     case "ans": return ctx.ans || 0;
+    case "var": {
+      var vv = ctx.vars ? ctx.vars[n.v] : undefined;
+      if (typeof vv !== "number") throw new Error(ctx.vars ? "Variable non disponible ici : " + n.v : "La variable " + n.v + " s'utilise en mode Graphique");
+      return vv;
+    }
     case "pct": return ev(n.a, ctx) / 100;
     case "neg": return -ev(n.a, ctx);
     case "fact": return fact(ev(n.a, ctx));
@@ -399,6 +506,27 @@ function evaluate(src, ctx) {
   if (Number.isNaN(v)) throw new Error("Résultat indéfini");
   if (!Number.isFinite(v)) throw new Error("Dépassement de capacité");
   return Number(v.toPrecision(15));
+}
+
+/* Graphique : compile une expression en x (et y). Renvoie null si elle est vide, lève une Error si la
+   syntaxe est fausse. La fonction obtenue prend { x, y } et renvoie NaN là où l'expression n'est pas
+   définie (angles toujours en radians). Préfixes acceptés : « y = », « z = », « f(x) = », « f(x,y) = ». */
+function compileFn(src, names) {
+  src = String(src || "").replace(/^\s*(?:[fgh]\s*\(\s*x\s*(?:[,;]\s*y\s*)?\)|y|z)\s*=/i, "");
+  var toks = tokenize(src);
+  if (!toks.length) return null;
+  var tree = parse(toks);
+  (function check(n) {
+    if (!n || typeof n !== "object") return;
+    if (n.t === "var" && names.indexOf(n.v) < 0) throw new Error("Variable non disponible ici : " + n.v);
+    if (n.t === "ans") throw new Error("Ans n'est pas disponible en mode Graphique");
+    check(n.a); check(n.b);
+  })(tree);
+  var c = { deg: false, ans: 0, vars: null };
+  return function (vals) {
+    c.vars = vals;
+    try { var r = ev(tree, c); return isFinite(r) ? r : NaN; } catch (e) { return NaN; }
+  };
 }
 
 /* Finance ------------------------------------------------------------------------------------- */
@@ -679,7 +807,7 @@ $("#histbtn").addEventListener("click", function () { var h = $("#hist"); h.hidd
 $("#histclr").addEventListener("click", function () { S.hist = []; save("hist", S.hist); renderHist(); });
 
 document.addEventListener("keydown", function (e) {
-  if (S.mode === "fin" || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (S.mode === "fin" || S.mode === "graph" || e.ctrlKey || e.metaKey || e.altKey) return;
   var tg = e.target && e.target.tagName;
   if (tg === "INPUT" || tg === "SELECT" || tg === "TEXTAREA" || (e.target && e.target.isContentEditable)) return;
   var k = e.key, handled = true;
@@ -705,8 +833,11 @@ document.addEventListener("keydown", function (e) {
 function setMode(m) {
   S.mode = m; save("mode", m);
   document.body.classList.toggle("is-sci", m === "sci");
-  $("#p-calc").hidden = m === "fin";
+  document.body.classList.toggle("is-graph", m === "graph");
+  $("#p-calc").hidden = m === "fin" || m === "graph";
   $("#p-fin").hidden = m !== "fin";
+  $("#p-graph").hidden = m !== "graph";
+  if (m === "graph") setDim(G.dim);
   $$("#modes .chip").forEach(function (c) { c.classList.toggle("on", c.dataset.mode === m); c.setAttribute("aria-pressed", c.dataset.mode === m); });
   render();
 }
@@ -887,15 +1018,438 @@ $("#set-reset").addEventListener("click", function () {
   F = { rates: DEF_FIN.rates.slice(), cur: DEF_FIN.cur }; tva.rate = F.rates[0]; save("fin", F); showSettings(); recalcAll(); toast("Réglages rétablis");
 });
 
+/* Graphique -------------------------------------------------------------------------------------- */
+var GCOL = ["#7048e8", "#f76707", "#0ca678", "#e64980"];
+var SUBS = ["₁", "₂", "₃", "₄"];
+var PLASMA = [[13, 8, 135], [126, 3, 168], [204, 71, 120], [248, 149, 64], [240, 249, 33]];
+function defG() {
+  return { dim: 2, fns: [{ s: "sin(x)", on: true }, { s: "x^2/4 − 2", on: true }], v2: null,
+    s3: "sin(x)*cos(y)", r3: ["−5", "5", "−5", "5"], res: 40, wire: false, az: -0.65, el: 0.55, zm: 1 };
+}
+var G = (function () {
+  var d = defG(), g = load("graph", null);
+  if (!g || typeof g !== "object") return d;
+  for (var k in d) if (!(k in g)) g[k] = d[k];
+  if (!Array.isArray(g.fns) || !g.fns.length) g.fns = d.fns;
+  g.fns = g.fns.slice(0, 4);
+  if (!Array.isArray(g.r3) || g.r3.length !== 4) g.r3 = d.r3;
+  if ([24, 40, 60].indexOf(g.res) < 0) g.res = 40;
+  return g;
+})();
+var saveTimer = 0;
+function saveG() { clearTimeout(saveTimer); saveTimer = setTimeout(function () { save("graph", G); }, 300); }
+function comp(src, names) {
+  try { return { f: compileFn(src, names), err: "" }; } catch (e) { return { f: null, err: e.message }; }
+}
+var comp2 = G.fns.map(function (fd) { return comp(fd.s, ["x"]); });
+var comp3 = comp(G.s3, ["x", "y"]);
+var trace = null;   /* abscisse lue en 2D (unités du graphique) */
+var grid3 = null;
+
+var cv = $("#gcv"), gc = cv.getContext("2d"), W = 0, H = 0, DPR = 1, drawPending = false;
+function css(n) { return getComputedStyle(cv).getPropertyValue(n).trim(); }
+function sizeCanvas() {
+  var r = cv.getBoundingClientRect();
+  W = r.width; H = r.height;
+  if (!W || !H) return false;
+  DPR = Math.min(window.devicePixelRatio || 1, 3);
+  var bw = Math.round(W * DPR), bh = Math.round(H * DPR);
+  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+  gc.setTransform(DPR, 0, 0, DPR, 0, 0);
+  return true;
+}
+function draw() {
+  if (drawPending) return;
+  drawPending = true;
+  requestAnimationFrame(function () {
+    drawPending = false;
+    if (S.mode !== "graph" || !sizeCanvas()) return;
+    if (G.dim === 3) draw3(); else draw2();
+  });
+}
+if (window.ResizeObserver) new ResizeObserver(draw).observe(cv); else window.addEventListener("resize", draw);
+document.addEventListener("webapps:theme", function () { setTimeout(draw, 30); });
+if (window.matchMedia) { var mq = window.matchMedia("(prefers-color-scheme: dark)"); if (mq.addEventListener) mq.addEventListener("change", draw); }
+
+/* ---- 2D ---- */
+function view2() {
+  if (!G.v2 || !(G.v2.k > 0)) G.v2 = { cx: 0, cy: 0, k: Math.max(W, 200) / 16 };
+  return G.v2;
+}
+function niceStep(raw) {
+  var p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+  return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p;
+}
+function tick(v, step) {
+  if (Math.abs(v) < step / 2) return "0";
+  var a = Math.abs(v);
+  if (a >= 1e6 || a < 1e-4) return fmt(Number(v.toPrecision(6)));
+  var d = Math.max(0, Math.min(10, -Math.floor(Math.log10(step) + 1e-9)));
+  return nf.format(Number(v.toFixed(d)));
+}
+function label(c, txt, x, y, bg) {
+  c.lineWidth = 3; c.strokeStyle = bg; c.strokeText(txt, x, y); c.fillText(txt, x, y);
+}
+function draw2() {
+  var v = view2(), c = gc;
+  var fg = css("--fg"), mut = css("--mut"), line = css("--line"), bg = css("--card");
+  c.clearRect(0, 0, W, H);
+  var X = function (x) { return W / 2 + (x - v.cx) * v.k; };
+  var Y = function (y) { return H / 2 - (y - v.cy) * v.k; };
+  var x0 = v.cx - W / 2 / v.k, x1 = v.cx + W / 2 / v.k, y0 = v.cy - H / 2 / v.k, y1 = v.cy + H / 2 / v.k;
+  var step = niceStep(90 / v.k), minor = step / (Math.round(step / Math.pow(10, Math.floor(Math.log10(step) + 1e-9))) === 2 ? 4 : 5);
+  function grid(s) {
+    c.beginPath();
+    for (var i = Math.ceil(x0 / s); i * s <= x1; i++) { var px = Math.round(X(i * s)) + .5; c.moveTo(px, 0); c.lineTo(px, H); }
+    for (var j = Math.ceil(y0 / s); j * s <= y1; j++) { var py = Math.round(Y(j * s)) + .5; c.moveTo(0, py); c.lineTo(W, py); }
+    c.stroke();
+  }
+  c.lineWidth = 1; c.strokeStyle = line;
+  c.globalAlpha = .45; grid(minor); c.globalAlpha = 1; grid(step);
+  /* axes */
+  var ax = X(0), ay = Y(0);
+  c.strokeStyle = mut; c.lineWidth = 1.4; c.beginPath();
+  if (ax >= 0 && ax <= W) { c.moveTo(Math.round(ax) + .5, 0); c.lineTo(Math.round(ax) + .5, H); }
+  if (ay >= 0 && ay <= H) { c.moveTo(0, Math.round(ay) + .5); c.lineTo(W, Math.round(ay) + .5); }
+  c.stroke();
+  /* graduations */
+  c.font = "11px " + (css("--f-ui") || "system-ui"); c.fillStyle = mut;
+  var ly = Math.max(4, Math.min(H - 16, ay + 5));
+  c.textAlign = "center"; c.textBaseline = "top";
+  for (var i = Math.ceil(x0 / step); i * step <= x1; i++) {
+    if (i === 0) continue;
+    var tx = X(i * step); if (tx < 12 || tx > W - 12) continue;
+    label(c, tick(i * step, step), tx, ly, bg);
+  }
+  c.textBaseline = "middle";
+  for (var j = Math.ceil(y0 / step); j * step <= y1; j++) {
+    if (j === 0) continue;
+    var t = tick(j * step, step), ty = Y(j * step); if (ty < 10 || ty > H - 10) continue;
+    var tw = c.measureText(t).width, lx = ax + 6;
+    if (lx + tw > W - 4) lx = ax - 6 - tw;
+    lx = Math.max(4, Math.min(W - 4 - tw, lx));
+    c.textAlign = "left"; label(c, t, lx, ty, bg);
+  }
+  if (ax >= 0 && ax <= W && ay >= 0 && ay <= H) { c.textAlign = "right"; c.textBaseline = "top"; label(c, "0", ax - 5, ay + 5, bg); }
+  /* courbes */
+  var dp = 1 / Math.min(DPR, 2), lim = H * 4;
+  G.fns.forEach(function (fd, n) {
+    var cf = comp2[n]; if (!fd.on || !cf || !cf.f) return;
+    var f = cf.f, prev = null;
+    c.strokeStyle = GCOL[n]; c.lineWidth = 2.4; c.lineJoin = "round"; c.lineCap = "round"; c.beginPath();
+    for (var px = 0; px <= W + dp; px += dp) {
+      var py = Y(f({ x: x0 + px / v.k }));
+      if (!isFinite(py)) { prev = null; continue; }
+      if (prev !== null && Math.abs(py - prev) > H / 2) {
+        var pm = Y(f({ x: x0 + (px - dp / 2) / v.k }));
+        if (!isFinite(pm) || pm < Math.min(prev, py) - 1 || pm > Math.max(prev, py) + 1) prev = null;
+      }
+      var cy = Math.max(-lim, Math.min(H + lim, py));
+      if (prev === null) c.moveTo(px, cy); else c.lineTo(px, cy);
+      prev = py;
+    }
+    c.stroke();
+  });
+  /* lecture */
+  var rd = $("#gread");
+  if (trace === null) {
+    rd.innerHTML = "<span>Glisser pour déplacer · pincer ou molette pour zoomer · " + (matchMedia("(hover:hover)").matches ? "survoler" : "toucher") + " pour lire les valeurs</span>";
+    return;
+  }
+  var tpx = X(trace);
+  c.save(); c.setLineDash([4, 4]); c.strokeStyle = fg; c.globalAlpha = .45; c.lineWidth = 1;
+  c.beginPath(); c.moveTo(Math.round(tpx) + .5, 0); c.lineTo(Math.round(tpx) + .5, H); c.stroke(); c.restore();
+  var parts = ["<span>x = <b>" + fmt(Number(trace.toPrecision(6))) + "</b></span>"];
+  G.fns.forEach(function (fd, n) {
+    var cf = comp2[n]; if (!fd.on || !cf || !cf.f) return;
+    var y = cf.f({ x: trace });
+    parts.push('<span><i style="color:' + GCOL[n] + '">f' + SUBS[n] + "</i> = <b>" + (isFinite(y) ? fmt(Number(y.toPrecision(6))) : "non définie") + "</b></span>");
+    if (isFinite(y)) {
+      var py = Y(y); if (py < -10 || py > H + 10) return;
+      c.beginPath(); c.arc(tpx, py, 5, 0, 2 * Math.PI); c.fillStyle = GCOL[n]; c.fill();
+      c.lineWidth = 2; c.strokeStyle = bg; c.stroke();
+    }
+  });
+  rd.innerHTML = parts.join("");
+}
+
+/* ---- 3D ---- */
+function range3() {
+  var r = G.r3.map(function (s) { try { return evaluate(s, { deg: false }); } catch (e) { return NaN; } });
+  var err = "";
+  if (!r.every(function (x) { return typeof x === "number" && isFinite(x); })) err = "Bornes : nombres attendus (ex. −5, 2π).";
+  else if (r[0] >= r[1]) err = "x min doit être inférieur à x max.";
+  else if (r[2] >= r[3]) err = "y min doit être inférieur à y max.";
+  $("#r3err").textContent = err;
+  return err ? null : r;
+}
+function build3() {
+  grid3 = null;
+  var r = range3();
+  if (!comp3.f || !r) return;
+  var n = G.res, N = n + 1, z = new Float64Array(N * N), vals = [];
+  for (var j = 0; j < N; j++) for (var i = 0; i < N; i++) {
+    var v = comp3.f({ x: r[0] + (r[1] - r[0]) * i / n, y: r[2] + (r[3] - r[2]) * j / n });
+    z[j * N + i] = v;
+    if (isFinite(v)) vals.push(v);
+  }
+  if (!vals.length) { grid3 = { empty: true }; return; }
+  vals.sort(function (a, b) { return a - b; });
+  var L = vals.length, lo = vals[0], hi = vals[L - 1], q0 = vals[Math.floor(.02 * (L - 1))], q1 = vals[Math.ceil(.98 * (L - 1))], clipped = false;
+  if (q1 > q0 && hi - lo > 8 * (q1 - q0)) { lo = q0; hi = q1; clipped = true; }
+  if (hi - lo < 1e-12) { lo -= 1; hi += 1; }
+  grid3 = { n: n, z: z, lo: lo, hi: hi, clipped: clipped, r: r };
+}
+function plasma(t) {
+  t = Math.max(0, Math.min(1, t)) * (PLASMA.length - 1);
+  var i = Math.min(PLASMA.length - 2, Math.floor(t)), f = t - i, a = PLASMA[i], b = PLASMA[i + 1];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+}
+function draw3() {
+  var c = gc, g = grid3, mut = css("--mut"), line = css("--line"), bg = css("--card");
+  c.clearRect(0, 0, W, H);
+  var rd = $("#gread");
+  if (!g || g.empty) {
+    c.fillStyle = mut; c.font = "15px " + (css("--f-ui") || "system-ui"); c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(g && g.empty ? "Aucune valeur définie sur cette zone" : comp3.err ? "Formule à corriger" : "Saisissez une fonction f(x,y)", W / 2, H / 2);
+    rd.innerHTML = "<span>Glisser pour tourner · pincer ou molette pour zoomer</span>";
+    return;
+  }
+  var n = g.n, N = n + 1, ca = Math.cos(G.az), sa = Math.sin(G.az), ce = Math.cos(G.el), se = Math.sin(G.el);
+  var sc = Math.min(W, H) * .3 * G.zm, D = 5, ox = W / 2, oy = H / 2 + Math.min(W, H) * .03;
+  function proj(X, Y, Z, out, o) {
+    var x1 = X * ca - Y * sa, y1 = X * sa + Y * ca;
+    var up = Z * ce + y1 * se, dep = -y1 * ce + Z * se, f = D / (D - dep);
+    out[o] = ox + x1 * sc * f; out[o + 1] = oy - up * sc * f; out[o + 2] = dep;
+  }
+  var HZ = .75, P = new Float64Array(N * N * 3), Zn = new Float64Array(N * N), tmp = new Float64Array(3);
+  for (var j = 0; j < N; j++) for (var i = 0; i < N; i++) {
+    var k = j * N + i, zv = g.z[k];
+    if (!isFinite(zv)) { Zn[k] = NaN; continue; }
+    var t = (Math.max(g.lo, Math.min(g.hi, zv)) - g.lo) / (g.hi - g.lo);
+    Zn[k] = t;
+    proj(-1 + 2 * i / n, -1 + 2 * j / n, (t * 2 - 1) * HZ, P, k * 3);
+  }
+  /* sol et axes */
+  var cn = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (p) { proj(p[0], p[1], -HZ, tmp, 0); return [tmp[0], tmp[1]]; });
+  c.strokeStyle = line; c.lineWidth = 1.2; c.beginPath();
+  cn.forEach(function (p, q) { if (q) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }); c.closePath(); c.stroke();
+  c.font = "600 13px " + (css("--f-ui") || "system-ui"); c.fillStyle = mut; c.textAlign = "center"; c.textBaseline = "middle";
+  proj(0, -1.18, -HZ, tmp, 0); label(c, "x", tmp[0], tmp[1], bg);
+  proj(-1.18, 0, -HZ, tmp, 0); label(c, "y", tmp[0], tmp[1], bg);
+  /* facettes, de la plus lointaine à la plus proche */
+  var quads = [];
+  for (var jj = 0; jj < n; jj++) for (var ii = 0; ii < n; ii++) {
+    var a = jj * N + ii, b = a + 1, d = a + N, e = d + 1;
+    if (isNaN(Zn[a]) || isNaN(Zn[b]) || isNaN(Zn[d]) || isNaN(Zn[e])) continue;
+    quads.push({ a: a, b: b, d: d, e: e, dep: P[a * 3 + 2] + P[b * 3 + 2] + P[d * 3 + 2] + P[e * 3 + 2] });
+  }
+  quads.sort(function (p, q) { return p.dep - q.dep; });
+  var Lx = -.35, Ly = -.45, Lz = .82, cell = 2 / n, mesh = n <= 40 ? .16 : .09;
+  c.lineJoin = "round";
+  quads.forEach(function (q) {
+    var tz = (Zn[q.a] + Zn[q.b] + Zn[q.d] + Zn[q.e]) / 4, col = plasma(tz);
+    c.beginPath();
+    c.moveTo(P[q.a * 3], P[q.a * 3 + 1]); c.lineTo(P[q.b * 3], P[q.b * 3 + 1]);
+    c.lineTo(P[q.e * 3], P[q.e * 3 + 1]); c.lineTo(P[q.d * 3], P[q.d * 3 + 1]); c.closePath();
+    if (G.wire) {
+      c.strokeStyle = "rgb(" + (col[0] | 0) + "," + (col[1] | 0) + "," + (col[2] | 0) + ")"; c.lineWidth = 1.1; c.stroke();
+      return;
+    }
+    /* normale (repère du monde) pour un éclairage doux */
+    var dzx = ((Zn[q.b] - Zn[q.a]) + (Zn[q.e] - Zn[q.d])) / 2 * 2 * HZ / cell;
+    var dzy = ((Zn[q.d] - Zn[q.a]) + (Zn[q.e] - Zn[q.b])) / 2 * 2 * HZ / cell;
+    var nl = Math.sqrt(dzx * dzx + dzy * dzy + 1), lam = Math.abs((-dzx * Lx - dzy * Ly + Lz) / nl);
+    var sh = .5 + .5 * lam;
+    var rgb = "rgb(" + (col[0] * sh | 0) + "," + (col[1] * sh | 0) + "," + (col[2] * sh | 0) + ")";
+    c.fillStyle = rgb; c.fill();
+    c.strokeStyle = rgb; c.lineWidth = .7; c.stroke();
+    c.strokeStyle = "rgba(0,0,0," + mesh + ")"; c.lineWidth = .5; c.stroke();
+  });
+  rd.innerHTML = "<span>z de <b>" + fmt(Number(g.lo.toPrecision(4))) + '</b> <span class="zbar"></span> <b>' + fmt(Number(g.hi.toPrecision(4))) + "</b>" +
+    (g.clipped ? " (pics rognés)" : "") + "</span><span>Glisser pour tourner · pincer ou molette pour zoomer</span>";
+}
+
+/* ---- gestes ---- */
+var ptrs = {}, g0 = null, tapMoved = false;
+function pt(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+function snap() {
+  var ids = Object.keys(ptrs), a = ptrs[ids[0]], b = ptrs[ids[1]];
+  if (b) return { n: 2, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 };
+  return { n: 1, x: a.x, y: a.y, d: 1 };
+}
+function begin() {
+  if (!Object.keys(ptrs).length) { g0 = null; return; }
+  var v = view2();
+  g0 = { s: snap(), v: { cx: v.cx, cy: v.cy, k: v.k }, az: G.az, el: G.el, zm: G.zm };
+}
+function clampK(k) { return Math.max(1e-6, Math.min(1e8, k)); }
+function zoom2(f, mx, my) {
+  var v = view2(), k = clampK(v.k * f);
+  var wx = v.cx + (mx - W / 2) / v.k, wy = v.cy - (my - H / 2) / v.k;
+  G.v2 = { cx: wx - (mx - W / 2) / k, cy: wy + (my - H / 2) / k, k: k };
+}
+function setTrace(px) { var v = view2(); trace = v.cx + (px - W / 2) / v.k; draw(); }
+cv.addEventListener("pointerdown", function (e) {
+  if (e.button > 0) return;
+  e.preventDefault();
+  try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+  ptrs[e.pointerId] = pt(e);
+  if (Object.keys(ptrs).length === 1) tapMoved = false; else tapMoved = true;
+  begin();
+});
+cv.addEventListener("pointermove", function (e) {
+  if (!ptrs[e.pointerId]) {
+    if (e.pointerType === "mouse" && G.dim === 2) setTrace(pt(e).x);
+    return;
+  }
+  ptrs[e.pointerId] = pt(e);
+  if (!g0) return;
+  var s = snap();
+  if (!tapMoved && Math.hypot(s.x - g0.s.x, s.y - g0.s.y) < 5) return;
+  tapMoved = true;
+  if (G.dim === 2) {
+    var k = clampK(g0.v.k * (s.n === 2 && g0.s.n === 2 ? s.d / g0.s.d : 1));
+    var wx = g0.v.cx + (g0.s.x - W / 2) / g0.v.k, wy = g0.v.cy - (g0.s.y - H / 2) / g0.v.k;
+    G.v2 = { cx: wx - (s.x - W / 2) / k, cy: wy + (s.y - H / 2) / k, k: k };
+  } else if (s.n === 2 && g0.s.n === 2) {
+    G.zm = Math.max(.35, Math.min(5, g0.zm * s.d / g0.s.d));
+  } else {
+    G.az = g0.az + (s.x - g0.s.x) * .011;
+    G.el = Math.max(-.35, Math.min(1.5707, g0.el + (s.y - g0.s.y) * .009));
+  }
+  draw();
+});
+function endPtr(e) {
+  if (!ptrs[e.pointerId]) return;
+  var p = pt(e);
+  delete ptrs[e.pointerId];
+  if (!Object.keys(ptrs).length && !tapMoved && G.dim === 2) setTrace(p.x);
+  begin();
+  saveG();
+}
+cv.addEventListener("pointerup", endPtr);
+cv.addEventListener("pointercancel", endPtr);
+cv.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse" && !ptrs[e.pointerId] && G.dim === 2) { trace = null; draw(); } });
+cv.addEventListener("wheel", function (e) {
+  e.preventDefault();
+  var f = Math.exp(-Math.max(-300, Math.min(300, e.deltaY * (e.deltaMode === 1 ? 30 : 1))) * .0016);
+  if (G.dim === 2) { var p = pt(e); zoom2(f, p.x, p.y); } else G.zm = Math.max(.35, Math.min(5, G.zm * f));
+  draw(); saveG();
+}, { passive: false });
+function zoomBtn(f) {
+  if (G.dim === 2) zoom2(f, W / 2, H / 2); else G.zm = Math.max(.35, Math.min(5, G.zm * Math.sqrt(f)));
+  draw(); saveG();
+}
+$("#gzin").addEventListener("click", function () { zoomBtn(1.5); });
+$("#gzout").addEventListener("click", function () { zoomBtn(1 / 1.5); });
+$("#greset").addEventListener("click", function () {
+  var d = defG();
+  if (G.dim === 2) { G.v2 = null; trace = null; } else { G.az = d.az; G.el = d.el; G.zm = d.zm; }
+  draw(); saveG();
+});
+
+/* ---- panneaux ---- */
+function renderFns() {
+  var box = $("#flist");
+  box.textContent = "";
+  G.fns.forEach(function (fd, i) {
+    var row = document.createElement("div");
+    row.className = "frow"; row.style.setProperty("--fc", GCOL[i]);
+    row.innerHTML = '<button type="button" class="fdot' + (fd.on ? " on" : "") + '" data-act="tog" data-i="' + i + '" aria-pressed="' + fd.on + '" title="Afficher ou masquer" aria-label="Afficher ou masquer f' + SUBS[i] + '"></button>' +
+      '<label class="fx"><span>f' + SUBS[i] + '(x) =</span><input type="text" data-i="' + i + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ex. x^2 − 3"></label>' +
+      '<button type="button" class="iconbtn fdel" data-act="del" data-i="' + i + '" title="Supprimer" aria-label="Supprimer f' + SUBS[i] + '">×</button>' +
+      '<div class="ferr"></div>';
+    row.querySelector("input").value = fd.s;
+    row.querySelector(".ferr").textContent = comp2[i] ? comp2[i].err : "";
+    box.appendChild(row);
+  });
+  $("#fadd").hidden = G.fns.length >= 4;
+}
+$("#flist").addEventListener("input", function (e) {
+  var inp = e.target.closest("input[data-i]"); if (!inp) return;
+  var i = Number(inp.dataset.i);
+  G.fns[i].s = inp.value; comp2[i] = comp(inp.value, ["x"]);
+  inp.closest(".frow").querySelector(".ferr").textContent = comp2[i].err;
+  draw(); saveG();
+});
+$("#flist").addEventListener("click", function (e) {
+  var b = e.target.closest("button[data-act]"); if (!b) return;
+  var i = Number(b.dataset.i);
+  if (b.dataset.act === "tog") G.fns[i].on = !G.fns[i].on;
+  else if (G.fns.length > 1) { G.fns.splice(i, 1); comp2.splice(i, 1); }
+  else { G.fns[0] = { s: "", on: true }; comp2[0] = comp("", ["x"]); }
+  renderFns(); draw(); saveG();
+});
+$("#fadd").addEventListener("click", function () {
+  if (G.fns.length >= 4) return;
+  G.fns.push({ s: "", on: true }); comp2.push(comp("", ["x"]));
+  renderFns(); saveG();
+  var ins = $$("#flist input"); ins[ins.length - 1].focus();
+});
+
+function setDim(d) {
+  G.dim = d === 3 ? 3 : 2; saveG();
+  $$("#gdim .chip").forEach(function (c) { var on = Number(c.dataset.dim) === G.dim; c.classList.toggle("on", on); c.setAttribute("aria-pressed", on); });
+  $$("#p-graph .gp").forEach(function (p) { p.hidden = Number(p.dataset.dim) !== G.dim; });
+  $("#gwrap").classList.toggle("d3", G.dim === 3);
+  $$("#gins .v").forEach(function (b) { b.hidden = G.dim !== 3 && b.dataset.ins === "y"; });
+  cv.setAttribute("aria-label", G.dim === 3 ? "Surface 3D de f(x,y)" : "Courbes des fonctions f(x)");
+  if (G.dim === 3 && !grid3) build3();
+  draw();
+}
+$("#gdim").addEventListener("click", function (e) { var c = e.target.closest("[data-dim]"); if (c) setDim(Number(c.dataset.dim)); });
+
+function show3() {
+  $("#f3").value = G.s3; $("#f3err").textContent = comp3.err;
+  ["r3x0", "r3x1", "r3y0", "r3y1"].forEach(function (id, i) { $("#" + id).value = G.r3[i]; });
+  $("#res3").value = String(G.res);
+  $$("#st3 .chip").forEach(function (c) { var on = (c.dataset.w === "1") === !!G.wire; c.classList.toggle("on", on); c.setAttribute("aria-pressed", on); });
+}
+$("#f3").addEventListener("input", function () {
+  G.s3 = $("#f3").value; comp3 = comp(G.s3, ["x", "y"]); $("#f3err").textContent = comp3.err;
+  build3(); draw(); saveG();
+});
+["r3x0", "r3x1", "r3y0", "r3y1"].forEach(function (id, i) {
+  $("#" + id).addEventListener("input", function () { G.r3[i] = $("#" + id).value; build3(); draw(); saveG(); });
+});
+$("#res3").addEventListener("change", function () { G.res = Number($("#res3").value) || 40; build3(); draw(); saveG(); });
+$("#st3").addEventListener("click", function (e) { var c = e.target.closest("[data-w]"); if (!c) return; G.wire = c.dataset.w === "1"; show3(); draw(); saveG(); });
+$("#ex3").addEventListener("click", function (e) {
+  var c = e.target.closest("[data-ex]"); if (!c) return;
+  $("#f3").value = c.dataset.ex; $("#f3").dispatchEvent(new Event("input"));
+});
+
+/* Barre d'insertion : écrit dans le dernier champ de formule utilisé */
+var INS = [["x", "x", "v"], ["y", "y", "v"], ["^", "^"], ["²", "^2"], ["(", "("], [")", ")"], ["π", "π"], ["√", "√("],
+  ["sin", "sin("], ["cos", "cos("], ["tan", "tan("], ["ln", "ln("], ["exp", "exp("], ["|x|", "abs("]];
+$("#gins").innerHTML = INS.map(function (b) {
+  return '<button type="button"' + (b[2] ? ' class="v"' : "") + ' data-ins="' + b[1] + '" aria-label="Insérer ' + b[1] + '">' + b[0] + "</button>";
+}).join("");
+var lastField = null;
+$("#p-graph").addEventListener("focusin", function (e) { if (e.target.matches("#flist input, #f3")) lastField = e.target; });
+$("#gins").addEventListener("pointerdown", function (e) { if (e.target.closest("[data-ins]")) e.preventDefault(); });
+$("#gins").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-ins]"); if (!b) return;
+  var f = lastField && document.body.contains(lastField) && !lastField.closest("[hidden]") ? lastField : (G.dim === 3 ? $("#f3") : $("#flist input"));
+  if (!f) return;
+  var s = f.selectionStart == null ? f.value.length : f.selectionStart, en = f.selectionEnd == null ? s : f.selectionEnd, t = b.dataset.ins;
+  f.value = f.value.slice(0, s) + t + f.value.slice(en);
+  f.focus(); f.setSelectionRange(s + t.length, s + t.length);
+  f.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
+renderFns(); show3();
+
 /* Démarrage */
 showSettings();
 recalcAll();
 var tab = load("ftab", "loan");
 setTab(CALCS[tab] ? tab : "loan");
-setMode(["basic", "sci", "fin"].indexOf(S.mode) >= 0 ? S.mode : "basic");
+setMode(["basic", "sci", "fin", "graph"].indexOf(S.mode) >= 0 ? S.mode : "basic");
 
 /* Pour les tests : exposé seulement hors navigateur normal */
-window.WebAppsCalc = { evaluate: evaluate, fmt: fmt, loanCalc: loanCalc, capitalFromPayment: capitalFromPayment, compoundCalc: compoundCalc, tvaCalc: tvaCalc, discountCalc: discountCalc, parseNum: parseNum };
+window.WebAppsCalc = { evaluate: evaluate, fmt: fmt, loanCalc: loanCalc, capitalFromPayment: capitalFromPayment, compoundCalc: compoundCalc, tvaCalc: tvaCalc, discountCalc: discountCalc, parseNum: parseNum, compileFn: compileFn };
 })();
 </script>
 </body>

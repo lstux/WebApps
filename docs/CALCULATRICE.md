@@ -1,6 +1,6 @@
-# Calculatrice — basique, scientifique, finance
+# Calculatrice — basique, scientifique, finance, graphique
 
-Une page unique, sans serveur, avec trois modes commutables (pastilles en haut). Le dernier mode utilisé est mémorisé.
+Une page unique, sans serveur, avec quatre modes commutables (pastilles en haut). Le dernier mode utilisé est mémorisé.
 
 ## Basique
 
@@ -42,10 +42,30 @@ Dans « Réglages » (bas de la page Finance) :
 
 Les calculs de prêt et d'intérêts sont des estimations : taux fixe, mensualités constantes, assurance sur le capital initial, versements en fin de mois, ni impôts ni frais. Ce n'est pas un TAEG et rien ne remplace l'offre d'une banque.
 
+## Graphique
+
+Deux vues (pastilles) : **Courbes f(x)** et **Surface 3D f(x,y)**. Les formules s'écrivent comme dans le mode scientifique, avec la variable `x` (et `y` en 3D) ; multiplication implicite (`2x`, `xsin(x)`, `2πx`), préfixes `y =`, `z =` ou `f(x) =` acceptés. **Angles toujours en radians.** Une barre de touches (x, y, ^, ², π, √, sin, cos…) écrit dans le dernier champ utilisé, pratique sur mobile.
+
+### Courbes f(x)
+
+- Jusqu'à **4 fonctions**, chacune avec sa couleur ; la pastille de couleur les affiche ou les masque, × les supprime.
+- **Déplacer** en faisant glisser, **zoomer** à la molette, en pinçant ou avec + / − ; ⟲ revient à la vue de départ.
+- Graduations adaptées au zoom.
+- **Lecture des valeurs** : survoler (souris) ou toucher le graphique affiche x et la valeur de chaque fonction, avec un point sur chaque courbe.
+- Les zones où une fonction n'existe pas (`ln(x)` pour x ≤ 0, `√(x)` pour x < 0) restent vides, et les asymptotes (`tan(x)`, `1/x`) ne sont pas reliées par de faux traits verticaux.
+
+### Surface 3D f(x,y)
+
+- Surface dessinée à la main sur un canvas (pas de bibliothèque), colorée selon la hauteur (dégradé violet → jaune) avec un éclairage doux.
+- **Tourner** en faisant glisser, **zoomer** en pinçant, à la molette ou avec + / −.
+- Plages de x et de y réglables (on peut écrire `2π`), rendu **surface pleine** ou **fil de fer**, précision 24, 40 ou 60 mailles par côté.
+- Exemples en un toucher : vagues, selle, ondes, bosses, pyramide.
+- L'échelle des z s'affiche sous le graphique ; si quelques pics extrêmes écraseraient le reste (`1/(xy)`), ils sont rognés et c'est signalé.
+
 ## Données
 
-Rien n'est envoyé : mode, historique (40 calculs), mémoire, angle et réglages Finance sont gardés dans `localStorage` (clés `webapps.calc.*`). Les montants saisis dans les formulaires Finance ne sont pas mémorisés.
+Rien n'est envoyé : mode, historique (40 calculs), mémoire, angle, réglages Finance et formules / vues du mode Graphique sont gardés dans `localStorage` (clés `webapps.calc.*`). Les montants saisis dans les formulaires Finance ne sont pas mémorisés.
 
 ## Pour développer
 
-Le calcul est séparé de l'interface dans la page, entre les repères `ENGINE:START` et `ENGINE:END` du script : fonctions pures (`evaluate`, `loanCalc`, `compoundCalc`, `tvaCalc`, `discountCalc`…) sans accès au DOM, que l'on peut extraire et tester avec Node. L'analyseur d'expressions est écrit à la main (pas d'`eval`).
+Le calcul est séparé de l'interface dans la page, entre les repères `ENGINE:START` et `ENGINE:END` du script : fonctions pures (`evaluate`, `compileFn` pour le mode Graphique, `loanCalc`, `compoundCalc`, `tvaCalc`, `discountCalc`…) sans accès au DOM, que l'on peut extraire et tester avec Node. L'analyseur d'expressions est écrit à la main (pas d'`eval`).

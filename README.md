@@ -87,10 +87,11 @@ Des petits jeux, hors ligne, au doigt comme au clavier :
 
 ### 🧮 Calculatrice
 
-Une calculatrice à trois modes commutables :
+Une calculatrice à quatre modes commutables :
 - Basique : pourcentages à la manière d'une vraie calculatrice (`200 + 10 %` = 220), mémoire, historique, clavier
 - Scientifique : trigonométrie (degrés ou radians), logarithmes, puissances, racines, factorielle, constantes
 - Finance : prêt avec tableau d'amortissement, TVA (taux français réglables), remises, intérêts composés, pourcentages
+- Graphique : jusqu'à 4 courbes f(x) (déplacement, zoom, lecture des valeurs) et surfaces 3D f(x,y) à faire tourner
 
 📄 **[Documentation](docs/CALCULATRICE.md)** · 📦 **[09_calculatrice.html](code/09_calculatrice.html)**
 
