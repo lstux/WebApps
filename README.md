@@ -98,7 +98,8 @@ Une calculatrice à quatre modes commutables :
 ### ✏️ Sketchbook
 
 Un carnet de croquis sur toile infinie, pour dessiner et faire des schémas :
-- Main levée (crayon, surligneur, gomme), formes (rectangle, ellipse, losange), lignes et flèches, texte, images (import, glisser-déposer, coller)
+- Main levée (crayon, surligneur, gomme partielle), 8 formes (dont étoile, cylindre, nuage, note), lignes et flèches, texte (4 polices), images (import, glisser-déposer, coller)
+- Palette libre et dégradés de remplissage ; sur tablette et ordinateur, outils à gauche et panneau de style à droite
 - Connecteurs qui s'accrochent aux formes et les suivent (droits ou coudés), aimantation à la grille et aux autres objets, groupes, alignement
 - Plusieurs croquis dans une galerie, enregistrés automatiquement sur l'appareil
 - Export PNG, SVG ou JSON (réimportable ; lit aussi les dessins du Notebook)

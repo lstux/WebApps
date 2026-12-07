@@ -17,8 +17,8 @@ La page d'accueil est une galerie de vignettes. Chaque croquis s'enregistre tout
 | Sélection | `V` | clic, cadre (de gauche à droite : tout ce qui est contenu ; de droite à gauche : tout ce qui touche), Maj pour ajouter |
 | Main | `H` | déplacer la vue (aussi : Espace maintenu, bouton du milieu, ou un doigt si un stylet a été détecté) |
 | Crayon / Surligneur | `P` / `M` | trait lissé, 3 épaisseurs, 8 couleurs ; le surligneur est translucide |
-| Gomme | `E` | efface les objets entiers touchés |
-| Rectangle, Ellipse, Losange | `R` `O` `D` | glisser ; un simple clic crée une forme par défaut. Angles arrondis en option |
+| Gomme | `E` | par défaut coupe les traits (crayon, surligneur) à l'endroit touché ; « Objet entier » efface le trait entier. 3 tailles. Les autres objets sont toujours effacés en entier |
+| Formes | `R` `O` `D` | rectangle, ellipse, losange, triangle, étoile, cylindre, nuage, note autocollante (jaune par défaut). Glisser ; un simple clic crée une forme par défaut. Angles arrondis pour le rectangle |
 | Ligne, Flèche | `L` `A` | glisser ; Maj = angles de 15° |
 | Texte | `T` | clic pour écrire ; double-clic (ou Entrée) sur une forme ou un connecteur pour lui mettre du texte |
 | Image | `I` | choisir un fichier, glisser-déposer ou coller (Ctrl+V) |
@@ -39,7 +39,18 @@ Molette ou pincement pour zoomer, Espace + glisser pour déplacer. `0` = 100 %, 
 
 ## Style
 
-La barre au-dessus des outils s'adapte à la sélection ou à l'outil : couleur du trait, remplissage, épaisseur, type de trait, taille du texte, flèches. Le noir « encre » suit le thème clair / sombre.
+Le panneau de style s'adapte à la sélection ou à l'outil :
+- **Couleurs** : 8 couleurs rapides, et le bouton arc-en-ciel ouvre une palette de 8 teintes en 4 tons, les 8 couleurs récentes et un sélecteur libre. Le noir « encre » suit le thème clair / sombre.
+- **Remplissage** : aucun, uni ou **dégradé** (deux couleurs, vertical, horizontal, diagonal ou radial), avec une opacité de 22, 50, 80 ou 100 %.
+- Épaisseur, trait plein / tirets / pointillés.
+- **Texte** : 4 tailles, 4 polices (standard, manuscrite, machine, serif), gras, italique. Les polices manuscrite et serif dépendent de celles installées sur l'appareil.
+- **Connecteurs** : droit ou coudé, pointe au début et/ou à la fin, en forme ouverte, pleine, ronde ou losange.
+
+## Mise en page selon l'écran
+
+- **Téléphone** : barres flottantes en bas (outils, puis style).
+- **Tablette et ordinateur** (écran d'au moins 760 × 480 px) : les outils sont dans une barre verticale à gauche (sur deux colonnes) et le style dans un panneau à droite, avec des titres de sections.
+- **Écran tactile** : les boutons sont plus grands.
 
 ## Annuler / rétablir
 
