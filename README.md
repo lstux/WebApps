@@ -95,6 +95,16 @@ Une calculatrice à quatre modes commutables :
 
 📄 **[Documentation](docs/CALCULATRICE.md)** · 📦 **[09_calculatrice.html](code/09_calculatrice.html)**
 
+### ✏️ Sketchbook
+
+Un carnet de croquis sur toile infinie, pour dessiner et faire des schémas :
+- Main levée (crayon, surligneur, gomme), formes (rectangle, ellipse, losange), lignes et flèches, texte, images (import, glisser-déposer, coller)
+- Connecteurs qui s'accrochent aux formes et les suivent (droits ou coudés), aimantation à la grille et aux autres objets, groupes, alignement
+- Plusieurs croquis dans une galerie, enregistrés automatiquement sur l'appareil
+- Export PNG, SVG ou JSON (réimportable ; lit aussi les dessins du Notebook)
+
+📄 **[Documentation](docs/SKETCHBOOK.md)** · 📦 **[10_sketchbook.html](code/10_sketchbook.html)**
+
 ## Prochains outils
 
 La liste des outils envisagés est dans [docs/suggested_apps_nextsteps.md](docs/suggested_apps_nextsteps.md).
@@ -202,6 +212,7 @@ La structure du repo:
 │   ├── TODO.md
 │   ├── CONVERTISSEUR.md
 │   ├── CALCULATRICE.md
+│   ├── SKETCHBOOK.md
 │   ├── CARTES.md
 │   ├── PROTOBOARD.md
 │   ├── STYLE.md                   # Style commun : variables et composants
